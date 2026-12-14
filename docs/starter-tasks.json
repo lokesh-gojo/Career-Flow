@@ -1,0 +1,242 @@
+[
+  {
+    "slug": "fullstack-intern-idempotent-ledger",
+    "title": "Build an Idempotent Expense & Ledger Reconciliation Micro-App",
+    "track": "Full-Stack Intern",
+    "estimated_hours": "2–3 hours",
+    "starter_repo_url": "https://github.com/careerflow-ai/starter-fullstack-ledger",
+    "overview": "Implement an atomic transaction endpoint with idempotency-key deduplication in PostgreSQL and a clean Next.js + TypeScript UI showing reconciled entries and accessible validation/error states.",
+    "tech_stack": ["Next.js App Router", "TypeScript", "Tailwind CSS", "PostgreSQL", "FastAPI / Node API"],
+    "deliverables": [
+      "Public GitHub repo frozen at submission commit_sha with setup README",
+      "PostgreSQL UNIQUE idempotency guard + atomic rollback integration test",
+      "5–10 min walkthrough demonstrating live UI, retry test, and SQL EXPLAIN output"
+    ],
+    "esco_skills": [
+      "TypeScript",
+      "SQL database design",
+      "RESTful APIs",
+      "software testing",
+      "user interface design"
+    ],
+    "rubric_json": {
+      "rubric_version": "1.0",
+      "scale_min": 0,
+      "scale_max": 5,
+      "criteria": [
+        {
+          "id": "fs-1",
+          "name": "Transactional Integrity & Idempotency",
+          "category": "Must-Have",
+          "weight": 35,
+          "description": "Atomic rollback on partial failures and deterministic idempotency keys under concurrent retries.",
+          "evidence_target": "Transaction wrapper + concurrent retry test output",
+          "scoring_anchors": {
+            "0": "No idempotency or rollback handling",
+            "3": "In-memory check or non-atomic transaction",
+            "5": "DB-backed UNIQUE constraint + atomic rollback verified under concurrent requests"
+          }
+        },
+        {
+          "id": "fs-2",
+          "name": "SQL Schema & Query Indexing",
+          "category": "Must-Have",
+          "weight": 25,
+          "description": "Normalized ledger schema with foreign keys and indexed reconciliation lookup.",
+          "evidence_target": "Migration SQL + EXPLAIN output on screen",
+          "scoring_anchors": {
+            "0": "Unstructured storage or missing keys",
+            "3": "Normalized tables without index verification",
+            "5": "Foreign keys + composite index verified with EXPLAIN"
+          }
+        },
+        {
+          "id": "fs-3",
+          "name": "Frontend State & Error UX",
+          "category": "Must-Have",
+          "weight": 25,
+          "description": "Clean loading, empty, and validation error states with typed API contracts.",
+          "evidence_target": "Live browser demo + failure state walkthrough",
+          "scoring_anchors": {
+            "0": "Broken or unstyled UI with unhandled errors",
+            "3": "Happy path works; missing error/loading states",
+            "5": "Accessible states, typed contracts, clean retry UX"
+          }
+        },
+        {
+          "id": "fs-4",
+          "name": "Automated Tests & Documentation",
+          "category": "Nice-to-Have",
+          "weight": 15,
+          "description": "Deterministic test coverage for rollback edge cases and reproducible README.",
+          "evidence_target": "Passing pytest/vitest run in walkthrough",
+          "scoring_anchors": {
+            "0": "No tests or setup instructions",
+            "3": "Smoke test only",
+            "5": "Edge-case rollback tests + clear README"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "slug": "python-ai-intern-grounded-rag-evaluator",
+    "title": "Build a Citation-Grounded Document Q&A & Abstention Evaluator",
+    "track": "Python / AI Intern",
+    "estimated_hours": "2–3 hours",
+    "starter_repo_url": "https://github.com/careerflow-ai/starter-python-ai-eval",
+    "overview": "Build a FastAPI service using hybrid retrieval (BM25 + pgvector cosine similarity) that answers questions strictly from source chunks with [doc:line] citations and explicitly outputs INSUFFICIENT_EVIDENCE when grounding fails.",
+    "tech_stack": ["Python 3.12", "FastAPI", "PostgreSQL + pgvector", "Pytest", "Structured JSON"],
+    "deliverables": [
+      "Public GitHub repo with deterministic chunker, retriever, and FastAPI endpoint",
+      "Pytest evaluation harness testing 5 answerable and 3 unanswerable (abstention) queries",
+      "5–10 min walkthrough showing retrieval scores, prompt-injection defense, and abstention cases"
+    ],
+    "esco_skills": [
+      "Python programming",
+      "natural language processing",
+      "information retrieval",
+      "API development",
+      "software quality assurance"
+    ],
+    "rubric_json": {
+      "rubric_version": "1.0",
+      "scale_min": 0,
+      "scale_max": 5,
+      "criteria": [
+        {
+          "id": "ai-1",
+          "name": "Citation Grounding & Abstention Gate",
+          "category": "Must-Have",
+          "weight": 35,
+          "description": "Every claim maps to retrieved chunk IDs and outputs INSUFFICIENT_EVIDENCE when threshold is unmet.",
+          "evidence_target": "Live unanswerable query returning abstention JSON",
+          "scoring_anchors": {
+            "0": "Hallucinates answers without citations",
+            "3": "Returns citations on happy path; fails to abstain",
+            "5": "Strict citation mapping + calibrated abstention gate"
+          }
+        },
+        {
+          "id": "ai-2",
+          "name": "Hybrid Retrieval & Deduplication",
+          "category": "Must-Have",
+          "weight": 30,
+          "description": "Combines lexical (BM25) and vector similarity with score normalization.",
+          "evidence_target": "Retrieval module code + ranking test output",
+          "scoring_anchors": {
+            "0": "Naive substring search only",
+            "3": "Single-signal vector or keyword search",
+            "5": "Weighted hybrid fusion + deduplicated top-k chunks"
+          }
+        },
+        {
+          "id": "ai-3",
+          "name": "Prompt-Injection Hardening & Schema Validation",
+          "category": "Must-Have",
+          "weight": 20,
+          "description": "Treats ingested document text as untrusted data and enforces Pydantic output schemas.",
+          "evidence_target": "Adversarial injection test passing in pytest",
+          "scoring_anchors": {
+            "0": "Raw string interpolation vulnerable to injection",
+            "3": "Basic Pydantic schema without adversarial test",
+            "5": "Data/instruction separation + passing injection unit test"
+          }
+        },
+        {
+          "id": "ai-4",
+          "name": "Evaluation Harness & Cost/Latency Logging",
+          "category": "Nice-to-Have",
+          "weight": 15,
+          "description": "Automated pytest gold-set runner reporting latency and token budget per query.",
+          "evidence_target": "Pytest report + structured JSON logs",
+          "scoring_anchors": {
+            "0": "No automated evals",
+            "3": "Manual curl examples only",
+            "5": "Automated gold-set pytest suite + latency/token metrics"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "slug": "data-analyst-funnel-fairness-audit",
+    "title": "Cohort Funnel Diagnostics & Four-Fifths Fairness Audit Notebook/App",
+    "track": "Data Analyst",
+    "estimated_hours": "2–3 hours",
+    "starter_repo_url": "https://github.com/careerflow-ai/starter-data-analyst-audit",
+    "overview": "Analyze a provided 5,000-row anonymized hiring funnel CSV using SQL + Python to identify stage drop-offs, compute EEOC four-fifths (0.80) adverse impact ratios across cohorts, and surface proxy bias drivers in an interactive report.",
+    "tech_stack": ["SQL (DuckDB / PostgreSQL)", "Python (Pandas)", "Recharts / Plotly", "Markdown Report"],
+    "deliverables": [
+      "Public GitHub repo with reproducible SQL queries and analysis scripts",
+      "Automated adverse impact table flagging any cohort < 0.80 with confidence intervals",
+      "5–10 min walkthrough explaining data cleaning assumptions, SQL window queries, and recommendations"
+    ],
+    "esco_skills": [
+      "SQL data analysis",
+      "Python data processing",
+      "statistical analysis",
+      "data visualization",
+      "data quality management"
+    ],
+    "rubric_json": {
+      "rubric_version": "1.0",
+      "scale_min": 0,
+      "scale_max": 5,
+      "criteria": [
+        {
+          "id": "da-1",
+          "name": "SQL Funnel & Window Query Accuracy",
+          "category": "Must-Have",
+          "weight": 35,
+          "description": "Correctly deduplicates applicants, handles missing timestamps, and computes stage conversion rates in SQL.",
+          "evidence_target": "SQL query files + reconciled row counts",
+          "scoring_anchors": {
+            "0": "Incorrect joins causing double-counted applicants",
+            "3": "Correct aggregate counts; misses edge-case nulls",
+            "5": "Clean CTE/window SQL handling duplicates and nulls accurately"
+          }
+        },
+        {
+          "id": "da-2",
+          "name": "Four-Fifths (0.80) Adverse Impact Math",
+          "category": "Must-Have",
+          "weight": 30,
+          "description": "Computes cohort pass rates relative to reference group and correctly flags ratios < 0.80.",
+          "evidence_target": "Fairness audit table + threshold check script",
+          "scoring_anchors": {
+            "0": "Wrong denominator or missing reference group baseline",
+            "3": "Point estimates only without sample-size caveats",
+            "5": "Exact 0.80 ratios + sample-size sensitivity / statistical note"
+          }
+        },
+        {
+          "id": "da-3",
+          "name": "Proxy Variable Root-Cause & Visualization",
+          "category": "Must-Have",
+          "weight": 20,
+          "description": "Isolates which screening feature drives disparity and communicates clearly via charts.",
+          "evidence_target": "Clear cohort chart + proxy correlation breakdown",
+          "scoring_anchors": {
+            "0": "Raw tables with no driver breakdown",
+            "3": "Basic chart without proxy isolation",
+            "5": "Readable chart + counterfactual simulation after proxy removal"
+          }
+        },
+        {
+          "id": "da-4",
+          "name": "Reproducibility & Actionable Recommendations",
+          "category": "Nice-to-Have",
+          "weight": 15,
+          "description": "Single-command execution and concrete non-handwavy mitigation steps.",
+          "evidence_target": "Clean README run command + concise executive summary",
+          "scoring_anchors": {
+            "0": "Hardcoded local paths; no summary",
+            "3": "Runs with minor manual edits",
+            "5": "One-command reproducible run + quantified recommendations"
+          }
+        }
+      ]
+    }
+  }
+]

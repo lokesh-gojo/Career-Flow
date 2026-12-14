@@ -1,0 +1,35 @@
+name: CareerFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend-and-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate starter task rubrics JSON
+        run: node -e "const tasks = require('./docs/starter-tasks.json'); if (tasks.length !== 3) throw new Error('Expected 3 tasks'); for (const t of tasks) { const sum = t.rubric_json.criteria.reduce((a, c) => a + c.weight, 0); if (sum !== 100) throw new Error(t.slug + ' weights sum to ' + sum); } console.log('Validated 3 starter task rubrics (100% weight each)');"
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Next.js production build
+        run: npm run build
