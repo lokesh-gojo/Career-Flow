@@ -1,0 +1,262 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Code2,
+  Copy,
+  ExternalLink,
+  GitBranch,
+  Scale,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CandidateMiniStepper } from "@/components/candidate/process-stepper";
+import { CountdownBadge } from "@/components/shared/countdown-badge";
+import { usePortal } from "@/components/shared/portal-provider";
+import { fetchTaskBrief } from "@/lib/api";
+import type { TaskBrief } from "@/lib/types";
+
+export default function TaskPage() {
+  const router = useRouter();
+  const { updateProgress, toast } = usePortal();
+  const [task, setTask] = useState<TaskBrief | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchTaskBrief().then((data) => {
+      if (mounted) setTask(data);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const copyRepo = async () => {
+    if (!task) return;
+    try {
+      await navigator.clipboard.writeText(task.starter_repo_url);
+      setCopied(true);
+      toast({
+        title: "Starter repository URL copied",
+        description: task.starter_repo_url,
+        variant: "success",
+      });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({
+        title: "Copy manually",
+        description: task.starter_repo_url,
+        variant: "info",
+      });
+    }
+  };
+
+  const handleProceed = () => {
+    updateProgress((prev) => ({
+      ...prev,
+      step2_completed: true,
+    }));
+    toast({
+      title: "Task brief & rubric acknowledged",
+      description: "Proceed to Step 3 when your GitHub repo and walkthrough are ready.",
+      variant: "success",
+    });
+    router.push("/submit");
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+      <CandidateMiniStepper activeStep={2} />
+
+      {!task ? (
+        <div className="space-y-6">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      ) : (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <Badge variant="default">Step 2 of 4 • Practical Build</Badge>
+              <h1 className="mt-2 text-2xl font-bold text-[#111827] sm:text-3xl">
+                {task.title}
+              </h1>
+              <p className="mt-1 text-sm text-[#6B7280]">
+                Estimated effort: {task.estimated_hours} • {task.mode} •{" "}
+                {task.location}
+              </p>
+            </div>
+            <CountdownBadge deadlineIso={task.deadline_iso} />
+          </div>
+
+          {/* Assignment Brief + Starter Repo */}
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
+                  <Code2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <CardTitle>Assignment Brief &amp; Starter Repository</CardTitle>
+                  <CardDescription>
+                    Build cleanly and record a 5–15 min walkthrough explaining
+                    what YOU wrote.
+                  </CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <p className="text-sm leading-relaxed text-[#111827]">
+                {task.overview}
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {task.tech_stack.map((tech) => (
+                  <Badge key={tech} variant="neutral">
+                    {tech}
+                  </Badge>
+                ))}
+              </div>
+
+              {/* Starter Repo Box */}
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-gray-50 p-4 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3 overflow-hidden">
+                  <GitBranch className="h-5 w-5 shrink-0 text-[#D90368]" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#111827]">
+                      Starter Repository
+                    </p>
+                    <p className="truncate font-mono text-xs text-[#6B7280]">
+                      {task.starter_repo_url}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={copyRepo}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    {copied ? "Copied" : "Copy Git URL"}
+                  </Button>
+                  <Button asChild size="sm" variant="blush">
+                    <a
+                      href={task.starter_repo_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Repo
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-semibold text-[#111827]">
+                  Required Deliverables
+                </h3>
+                <ul className="mt-2.5 space-y-2">
+                  {task.deliverables.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2.5 text-sm text-[#6B7280]"
+                    >
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Bias-Checked Competency Rubric */}
+          <Card className="border-blue-200/80">
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A]">
+                    <Scale className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle>Bias-Checked Competency Rubric</CardTitle>
+                    <CardDescription>
+                      100% transparent weights audited for zero institutional or
+                      tenure proxy bias.
+                    </CardDescription>
+                  </div>
+                </div>
+                <Badge variant="emerald">
+                  <ShieldCheck className="h-3 w-3" />
+                  Adverse Impact Audited
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {task.rubric.map((criterion) => (
+                <div
+                  key={criterion.id}
+                  className="rounded-xl border border-[#E5E7EB] bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-semibold text-[#111827]">
+                        {criterion.name}
+                      </span>
+                      <Badge
+                        variant={
+                          criterion.category === "Must-Have"
+                            ? "default"
+                            : "neutral"
+                        }
+                      >
+                        {criterion.category}
+                      </Badge>
+                    </div>
+                    <span className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-[#1E3A8A]">
+                      {criterion.weight}% Weight
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-[#6B7280]">
+                    {criterion.description}
+                  </p>
+                  <p className="mt-2 text-xs font-medium text-[#059669]">
+                    Target Proof: {criterion.evidence_target}
+                  </p>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Button asChild variant="outline">
+              <Link href="/apply">Back to Step 1</Link>
+            </Button>
+            <Button type="button" size="lg" onClick={handleProceed}>
+              Mark Ready &amp; Go to Step 3 Submission
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

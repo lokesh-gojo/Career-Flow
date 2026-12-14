@@ -1,0 +1,213 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  Briefcase,
+  GraduationCap,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { usePortal } from "./portal-provider";
+import { cn } from "@/lib/utils";
+
+const CANDIDATE_LINKS = [
+  { href: "/", label: "Process" },
+  { href: "/apply", label: "1. Apply" },
+  { href: "/task", label: "2. Task" },
+  { href: "/submit", label: "3. Submit" },
+  { href: "/interview", label: "4. Interview" },
+  { href: "/candidate/dashboard", label: "CareerFlow Hub" },
+];
+
+const RECRUITER_LINKS = [
+  { href: "/recruiter/dashboard", label: "Shortlist & Bands" },
+  { href: "/recruiter/rubric-builder", label: "Fair Rubric Builder" },
+  { href: "/recruiter/fairness", label: "Fairness & Scarcity" },
+];
+
+export function Navbar() {
+  const pathname = usePathname();
+  const { role, setRole } = usePortal();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinks = role === "recruiter" ? RECRUITER_LINKS : CANDIDATE_LINKS;
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        {/* Brand */}
+        <Link
+          href={role === "recruiter" ? "/recruiter/dashboard" : "/"}
+          className="flex items-center gap-2.5"
+        >
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D90368] text-white shadow-sm">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div className="leading-tight">
+            <div className="flex items-center gap-1.5">
+              <span className="text-base font-bold tracking-tight text-[#111827]">
+                CareerFlow
+              </span>
+              <span className="rounded-full bg-[#FCE7F3] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#D90368]">
+                AI
+              </span>
+            </div>
+            <p className="hidden text-[11px] text-[#6B7280] sm:block">
+              Proof-of-Work Hiring &amp; LMS
+            </p>
+          </div>
+        </Link>
+
+        {/* Desktop Nav Links */}
+        <nav className="hidden items-center gap-1 lg:flex">
+          {navLinks.map((link) => {
+            const active =
+              link.href === "/"
+                ? pathname === "/"
+                : pathname?.startsWith(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  active
+                    ? role === "recruiter"
+                      ? "bg-blue-50 text-[#1E3A8A]"
+                      : "bg-[#FCE7F3] text-[#D90368]"
+                    : "text-[#6B7280] hover:bg-gray-100 hover:text-[#111827]"
+                )}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Role Switcher + Mobile button */}
+        <div className="flex items-center gap-2">
+          <div
+            role="group"
+            aria-label="Switch workspace view"
+            className="hidden items-center rounded-xl border border-[#E5E7EB] bg-gray-50 p-1 sm:inline-flex"
+          >
+            <button
+              type="button"
+              onClick={() => setRole("candidate", true)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                role === "candidate"
+                  ? "bg-white text-[#D90368] shadow-xs"
+                  : "text-[#6B7280] hover:text-[#111827]"
+              )}
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              Candidate / Student
+            </button>
+            <button
+              type="button"
+              onClick={() => setRole("recruiter", true)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                role === "recruiter"
+                  ? "bg-[#1E3A8A] text-white shadow-xs"
+                  : "text-[#6B7280] hover:text-[#111827]"
+              )}
+            >
+              <Briefcase className="h-3.5 w-3.5" />
+              Recruiter / LMS
+            </button>
+          </div>
+
+          <span
+            title="Zero emotion/eye-contact scoring enforced"
+            className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#059669] xl:inline-flex"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Fair AI
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((o) => !o)}
+            aria-label="Toggle navigation menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5E7EB] text-[#111827] lg:hidden cursor-pointer"
+          >
+            {mobileOpen ? (
+              <X className="h-4 w-4" />
+            ) : (
+              <Menu className="h-4 w-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Menu */}
+      {mobileOpen && (
+        <div className="border-t border-[#E5E7EB] bg-white px-4 py-4 lg:hidden">
+          <div className="mb-3 flex gap-1 rounded-xl border border-[#E5E7EB] bg-gray-50 p-1 sm:hidden">
+            <button
+              type="button"
+              onClick={() => {
+                setRole("candidate", true);
+                setMobileOpen(false);
+              }}
+              className={cn(
+                "flex-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer",
+                role === "candidate"
+                  ? "bg-white text-[#D90368] shadow-xs"
+                  : "text-[#6B7280]"
+              )}
+            >
+              Candidate
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRole("recruiter", true);
+                setMobileOpen(false);
+              }}
+              className={cn(
+                "flex-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer",
+                role === "recruiter"
+                  ? "bg-[#1E3A8A] text-white shadow-xs"
+                  : "text-[#6B7280]"
+              )}
+            >
+              Recruiter / LMS
+            </button>
+          </div>
+          <div className="flex flex-col gap-1">
+            {navLinks.map((link) => {
+              const active =
+                link.href === "/"
+                  ? pathname === "/"
+                  : pathname?.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "rounded-lg px-3 py-2 text-sm font-medium",
+                    active
+                      ? role === "recruiter"
+                        ? "bg-blue-50 text-[#1E3A8A]"
+                        : "bg-[#FCE7F3] text-[#D90368]"
+                      : "text-[#6B7280]"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

@@ -1,0 +1,161 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { seedDatabaseIfEmpty } from "./seed";
+
+const DB_DIR = path.join(process.cwd(), "data");
+const DB_PATH = path.join(DB_DIR, "careerflow.db");
+
+const globalForDb = globalThis as unknown as {
+  __careerflowDb?: DatabaseSync;
+};
+
+function initSchema(db: DatabaseSync): void {
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+
+    CREATE TABLE IF NOT EXISTS candidates (
+      applicant_id TEXT PRIMARY KEY,
+      blind_label TEXT NOT NULL,
+      full_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      college TEXT NOT NULL,
+      resume_gap_note TEXT,
+      role_track TEXT NOT NULL,
+      github_url TEXT NOT NULL,
+      live_demo_url TEXT,
+      video_url TEXT NOT NULL,
+      video_duration_sec INTEGER NOT NULL,
+      submitted_at TEXT NOT NULL,
+      band TEXT NOT NULL,
+      abstention_flag INTEGER NOT NULL DEFAULT 0,
+      abstention_reason TEXT,
+      evidence_score INTEGER,
+      personal_action_signal_json TEXT NOT NULL,
+      risk_signals_json TEXT NOT NULL,
+      stage_status TEXT NOT NULL,
+      recruiter_decision TEXT NOT NULL DEFAULT 'pending',
+      override_note TEXT,
+      star_brief_json TEXT NOT NULL,
+      timestamps_json TEXT NOT NULL,
+      probing_qa_json TEXT NOT NULL,
+      counterfactuals_json TEXT NOT NULL,
+      verified_badges_json TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS task_briefs (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      track TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      location TEXT NOT NULL,
+      deadline_iso TEXT NOT NULL,
+      estimated_hours TEXT NOT NULL,
+      starter_repo_url TEXT NOT NULL,
+      overview TEXT NOT NULL,
+      tech_stack_json TEXT NOT NULL,
+      deliverables_json TEXT NOT NULL,
+      rubric_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS adaptive_questions (
+      id TEXT PRIMARY KEY,
+      question TEXT NOT NULL,
+      timestamp_ref TEXT NOT NULL,
+      context_gap TEXT NOT NULL,
+      recommended_duration_sec INTEGER NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS job_matches (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      company TEXT NOT NULL,
+      location TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      salary_range TEXT NOT NULL,
+      match_type TEXT NOT NULL,
+      hybrid_score_json TEXT NOT NULL,
+      matched_skills_json TEXT NOT NULL,
+      missing_skills_json TEXT NOT NULL,
+      verification_status TEXT NOT NULL,
+      source_url TEXT NOT NULL,
+      last_verified TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS rubric_drafts (
+      id TEXT PRIMARY KEY,
+      jd_text TEXT NOT NULL,
+      criteria_json TEXT NOT NULL,
+      warnings_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS fairness_proxies (
+      id TEXT PRIMARY KEY,
+      label TEXT NOT NULL,
+      description TEXT NOT NULL,
+      detected_in TEXT NOT NULL,
+      excluded INTEGER NOT NULL DEFAULT 1
+    );
+
+    CREATE TABLE IF NOT EXISTS emerging_skills (
+      id TEXT PRIMARY KEY,
+      skill_name TEXT NOT NULL,
+      cluster_source TEXT NOT NULL,
+      candidate_mentions INTEGER NOT NULL,
+      confidence INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending'
+    );
+
+    CREATE TABLE IF NOT EXISTS fairness_cohorts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      scenario TEXT NOT NULL,
+      cohort TEXT NOT NULL,
+      applicants INTEGER NOT NULL,
+      pass_rate REAL NOT NULL,
+      impact_ratio REAL NOT NULL,
+      status TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS skill_scarcity (
+      skill TEXT PRIMARY KEY,
+      demand_index INTEGER NOT NULL,
+      supply_index INTEGER NOT NULL,
+      scarcity_ratio REAL NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS portal_progress (
+      id TEXT PRIMARY KEY,
+      applicant_id TEXT,
+      step1_completed INTEGER NOT NULL DEFAULT 0,
+      step2_completed INTEGER NOT NULL DEFAULT 0,
+      step3_completed INTEGER NOT NULL DEFAULT 0,
+      step4_completed INTEGER NOT NULL DEFAULT 0,
+      applicant_profile_json TEXT NOT NULL,
+      submission_json TEXT NOT NULL,
+      interview_answers_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+}
+
+export function getDb(): DatabaseSync {
+  if (globalForDb.__careerflowDb) {
+    return globalForDb.__careerflowDb;
+  }
+
+  if (!fs.existsSync(DB_DIR)) {
+    fs.mkdirSync(DB_DIR, { recursive: true });
+  }
+
+  const db = new DatabaseSync(DB_PATH);
+  initSchema(db);
+  seedDatabaseIfEmpty(db);
+
+  globalForDb.__careerflowDb = db;
+  return db;
+}

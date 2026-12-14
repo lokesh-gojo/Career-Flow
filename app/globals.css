@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+:root {
+  --cf-bg: #fafafb;
+  --cf-surface: #ffffff;
+  --cf-border: #e5e7eb;
+  --cf-text: #111827;
+  --cf-muted: #6b7280;
+  --cf-magenta: #d90368;
+  --cf-blush: #fce7f3;
+  --cf-indigo: #1e3a8a;
+  --cf-emerald: #059669;
+  --cf-amber: #d97706;
+  --cf-rose: #dc2626;
+  --cf-footer: #0f1115;
+}
+
+body {
+  background-color: var(--cf-bg);
+  color: var(--cf-text);
+  font-family: var(--font-inter), var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
