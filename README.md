@@ -48,26 +48,57 @@ A full-stack **Next.js 15 (App Router) + TypeScript + SQLite** application imple
 
 ---
 
+## Demo Status — What Is Real and What Is Simulated
+
+This is a prototype. Every screen labels generated evidence with a **Simulated (demo)** badge.
+
+| Real today | Simulated (Phase 1 work) |
+| :--- | :--- |
+| Per-applicant sessions and data isolation | Privacy Shield, code-clone and speech-vs-screen checks |
+| Recruiter sign-in on every recruiter API | Walkthrough video, STAR claims and timestamps |
+| Server-side step tracking; empty Step 4 answers abstain to Human Review | Evidence score formula and integrity numbers |
+| Strict GitHub URL check, input validation (400 on bad input) | Fairness cohorts, drift scenario, skill scarcity |
+| Server-side Proxy-Blind redaction | Job matches and QR credential hashes |
+| Resume skills read from real PDF text; whole-word bias scanner | JD-specific rubric generation (returns the default rubric) |
+
+---
+
+## Access Control
+
+- **Candidates** get a signed, HTTP-only `cf_candidate` session cookie on first visit. Each session can read and change only its own progress and record (`/api/progress`, `/api/me/candidate`). The server decides which steps are complete; step flags sent by the browser are ignored.
+- **Recruiters** sign in at `/recruiter/login`. The password comes from `RECRUITER_PASSWORD` (local default: `recruiter-demo`; in production, sign-in is disabled until it is set). Sessions last 12 hours.
+- **Proxy-Blind review** removes names, emails, colleges and gap notes on the server (`?blind=true`) before data reaches the browser.
+
+---
+
 ## API Endpoints
+
+🔒 = recruiter sign-in required. 👤 = scoped to the caller's own candidate session.
 
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/health` | SQLite health check and seeded record counts |
+| `POST` | `/api/auth/login` | Recruiter sign-in (`{ "password": "..." }`) |
+| `POST` | `/api/auth/logout` | Recruiter sign-out |
+| `GET` | `/api/auth/me` | `{ recruiter: boolean }` |
 | `GET` | `/api/task` | Active practical task brief and competency rubric |
 | `GET` | `/api/interview/questions` | Step 4 adaptive follow-up questions |
-| `GET`, `PUT`, `DELETE` | `/api/progress` | Read, save, or reset candidate 4-step workflow progress |
-| `POST` | `/api/resume/extract` | Parse PDF resume upload or filename for skill preview |
-| `POST` | `/api/submissions/verify` | Validate GitHub/demo URLs and generate/upsert candidate record |
-| `GET` | `/api/candidates` | List all candidates (supports `?band=` and `?q=` filters) |
-| `GET` | `/api/candidates/[id]` | Fetch a single candidate evaluation record |
-| `PATCH` | `/api/candidates/[id]/decision` | Record recruiter decision with server-side override validation |
-| `PATCH` | `/api/candidates/[id]/counterfactuals/[cfId]` | Toggle counterfactual checklist item completion |
-| `GET` | `/api/matches` | Fetch CareerFlow AI hybrid job matches (`?match_type=`) |
-| `GET`, `PUT` | `/api/rubric` | Read or persist recruiter rubric builder draft |
-| `POST` | `/api/rubric/generate` | Analyze JD/prompt for proxy bias and generate rubric criteria |
-| `GET` | `/api/fairness` | Fetch cohort adverse impact metrics, proxies, scarcity, and emerging skills |
-| `PATCH` | `/api/fairness/proxies/[id]` | Toggle proxy variable exclusion |
-| `PATCH` | `/api/fairness/emerging-skills/[id]` | Approve or dismiss emerging skill clusters |
+| `GET`, `PUT`, `DELETE` | `/api/progress` 👤 | Read, update, or withdraw your own application |
+| `GET` | `/api/me/candidate` 👤 | Your own evaluation record (404 before Step 3) |
+| `POST` | `/api/resume/extract` | Upload a PDF (≤ 5 MB) and preview skills found in its text |
+| `POST` | `/api/submissions/verify` 👤 | Step 3: validate GitHub/demo URLs and create your candidate record |
+| `GET` | `/api/candidates` 🔒 | List candidates (`?band=`, `?q=`, `?blind=true`) |
+| `GET` | `/api/candidates/[id]` 🔒 | One candidate record (`?blind=true`) |
+| `PATCH` | `/api/candidates/[id]/decision` 🔒 | Record a decision; overriding the AI band needs a 10+ character note |
+| `PATCH` | `/api/candidates/[id]/counterfactuals/[cfId]` 👤🔒 | Toggle a feedback checklist item (owner or recruiter) |
+| `GET` | `/api/matches` | Sample job matches (`?match_type=`) |
+| `GET`, `PUT` | `/api/rubric` 🔒 | Read or save the rubric draft (weights: integers 0–100) |
+| `POST` | `/api/rubric/generate` 🔒 | Scan a JD for proxy-bias phrases and create a draft rubric |
+| `GET` | `/api/fairness` 🔒 | Fairness snapshot (sample data) |
+| `PATCH` | `/api/fairness/proxies/[id]` 🔒 | Toggle proxy variable exclusion |
+| `PATCH` | `/api/fairness/emerging-skills/[id]` 🔒 | Approve or dismiss emerging skill clusters |
+
+Errors use `{ "error": "message" }` with 400 (bad input), 401 (sign-in required), 403 (not yours), 404, 413 (file too large) or 503 (sign-in not configured).
 
 ---
 
@@ -82,7 +113,17 @@ A full-stack **Next.js 15 (App Router) + TypeScript + SQLite** application imple
 npm install
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser. The SQLite database (`data/careerflow.db`) initializes and seeds automatically on the first API call.
+Open [http://localhost:3000](http://localhost:3000) in your browser. The SQLite database (`data/careerflow.db`) initializes and seeds automatically on the first API call. Recruiter pages ask for the password `recruiter-demo` locally.
+
+### Environment Variables
+
+Copy `.env.example` to `.env.local` and adjust:
+
+| Variable | Default | Purpose |
+| :--- | :--- | :--- |
+| `RECRUITER_PASSWORD` | `recruiter-demo` (dev only) | Recruiter sign-in password. **Required in production.** |
+| `SESSION_SECRET` | random, saved to `data/.session-secret` | Key for signing session cookies. Set it in production so sessions survive redeploys. |
+| `DB_PATH` | `data/careerflow.db` | SQLite file location (tests use a temp file). |
 
 ### Scripts
 - `npm run dev` — Start development server
@@ -90,6 +131,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. The SQLite 
 - `npm run start` — Start production server
 - `npm run typecheck` — Run `tsc --noEmit`
 - `npm run lint` — Run Next.js ESLint checks
+- `npm test` — Run the Vitest unit and API test suite (`tests/`)
 
 ---
 

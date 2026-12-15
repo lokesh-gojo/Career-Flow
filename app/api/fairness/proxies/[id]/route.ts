@@ -1,13 +1,15 @@
 import { getDb } from "@/lib/server/db";
-import { jsonError, jsonOk } from "@/lib/server/http";
+import { requireRecruiter } from "@/lib/server/auth";
+import { HttpError, handle, jsonOk } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 
 export async function PATCH(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  try {
+  return handle(async () => {
+    requireRecruiter(request);
     const { id } = await context.params;
     const db = getDb();
     const row = db
@@ -23,7 +25,7 @@ export async function PATCH(
       | undefined;
 
     if (!row) {
-      return jsonError("Proxy variable not found.", 404);
+      throw new HttpError(404, "Proxy variable not found.");
     }
 
     const nextExcluded = row.excluded ? 0 : 1;
@@ -36,10 +38,5 @@ export async function PATCH(
       ...row,
       excluded: Boolean(nextExcluded),
     });
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to toggle proxy variable",
-      500
-    );
-  }
+  });
 }

@@ -11,6 +11,7 @@ import type {
   SkillScarcityPoint,
   TaskBrief,
 } from "@/lib/types";
+import { INITIAL_CANDIDATE_PROGRESS } from "@/lib/mock-data";
 import { getDb } from "./db";
 
 function safeParse<T>(json: string, fallback: T): T {
@@ -248,49 +249,63 @@ export function listJobMatches(): CareerFlowJobMatch[] {
   }));
 }
 
-export function getPortalProgress(): CandidatePortalProgress {
+interface PortalProgressRow {
+  applicant_id: string | null;
+  step1_completed: number;
+  step2_completed: number;
+  step3_completed: number;
+  step4_completed: number;
+  applicant_profile_json: string;
+  submission_json: string;
+  interview_answers_json: string;
+}
+
+function emptyProgress(): CandidatePortalProgress {
+  return structuredClone({ ...INITIAL_CANDIDATE_PROGRESS, applicant_id: undefined });
+}
+
+/** Progress for one candidate session; a fresh, empty record if none exists yet. */
+export function getPortalProgress(sessionId: string): CandidatePortalProgress {
   const db = getDb();
   const row = db
-    .prepare("SELECT * FROM portal_progress WHERE id = 'default'")
-    .get() as {
-    applicant_id: string | null;
-    step1_completed: number;
-    step2_completed: number;
-    step3_completed: number;
-    step4_completed: number;
-    applicant_profile_json: string;
-    submission_json: string;
-    interview_answers_json: string;
-  };
+    .prepare("SELECT * FROM portal_progress WHERE id = ?")
+    .get(sessionId) as PortalProgressRow | undefined;
+  if (!row) return emptyProgress();
+  const empty = emptyProgress();
   return {
     applicant_id: row.applicant_id ?? undefined,
     step1_completed: Boolean(row.step1_completed),
     step2_completed: Boolean(row.step2_completed),
     step3_completed: Boolean(row.step3_completed),
     step4_completed: Boolean(row.step4_completed),
-    applicant_profile: JSON.parse(row.applicant_profile_json),
-    submission: JSON.parse(row.submission_json),
-    interview_answers: JSON.parse(row.interview_answers_json),
+    applicant_profile: safeParse(row.applicant_profile_json, empty.applicant_profile),
+    submission: safeParse(row.submission_json, empty.submission),
+    interview_answers: safeParse(row.interview_answers_json, {}),
   };
 }
 
 export function savePortalProgress(
+  sessionId: string,
   progress: CandidatePortalProgress
 ): CandidatePortalProgress {
   const db = getDb();
   db.prepare(`
-    UPDATE portal_progress
-    SET applicant_id = ?,
-        step1_completed = ?,
-        step2_completed = ?,
-        step3_completed = ?,
-        step4_completed = ?,
-        applicant_profile_json = ?,
-        submission_json = ?,
-        interview_answers_json = ?,
-        updated_at = ?
-    WHERE id = 'default'
+    INSERT INTO portal_progress (
+      id, applicant_id, step1_completed, step2_completed, step3_completed, step4_completed,
+      applicant_profile_json, submission_json, interview_answers_json, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      applicant_id = excluded.applicant_id,
+      step1_completed = excluded.step1_completed,
+      step2_completed = excluded.step2_completed,
+      step3_completed = excluded.step3_completed,
+      step4_completed = excluded.step4_completed,
+      applicant_profile_json = excluded.applicant_profile_json,
+      submission_json = excluded.submission_json,
+      interview_answers_json = excluded.interview_answers_json,
+      updated_at = excluded.updated_at
   `).run(
+    sessionId,
     progress.applicant_id ?? null,
     progress.step1_completed ? 1 : 0,
     progress.step2_completed ? 1 : 0,
@@ -302,6 +317,20 @@ export function savePortalProgress(
     new Date().toISOString()
   );
   return progress;
+}
+
+export function deletePortalProgress(sessionId: string): void {
+  getDb().prepare("DELETE FROM portal_progress WHERE id = ?").run(sessionId);
+}
+
+export function deleteCandidate(applicantId: string): void {
+  getDb().prepare("DELETE FROM candidates WHERE applicant_id = ?").run(applicantId);
+}
+
+export function candidateExists(applicantId: string): boolean {
+  return Boolean(
+    getDb().prepare("SELECT 1 FROM candidates WHERE applicant_id = ?").get(applicantId)
+  );
 }
 
 export function getRubricDraft(): {

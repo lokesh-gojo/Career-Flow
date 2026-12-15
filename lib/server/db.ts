@@ -3,8 +3,9 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { seedDatabaseIfEmpty } from "./seed";
 
-const DB_DIR = path.join(process.cwd(), "data");
-const DB_PATH = path.join(DB_DIR, "careerflow.db");
+function resolveDbPath(): string {
+  return process.env.DB_PATH || path.join(process.cwd(), "data", "careerflow.db");
+}
 
 const globalForDb = globalThis as unknown as {
   __careerflowDb?: DatabaseSync;
@@ -148,12 +149,16 @@ export function getDb(): DatabaseSync {
     return globalForDb.__careerflowDb;
   }
 
-  if (!fs.existsSync(DB_DIR)) {
-    fs.mkdirSync(DB_DIR, { recursive: true });
+  const dbPath = resolveDbPath();
+  const dbDir = path.dirname(dbPath);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
   }
 
-  const db = new DatabaseSync(DB_PATH);
+  const db = new DatabaseSync(dbPath);
   initSchema(db);
+  // Before per-session progress, every applicant shared this row. It is unreachable now.
+  db.prepare("DELETE FROM portal_progress WHERE id = 'default'").run();
   seedDatabaseIfEmpty(db);
 
   globalForDb.__careerflowDb = db;

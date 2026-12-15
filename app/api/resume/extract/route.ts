@@ -1,44 +1,53 @@
-import { extractSkillsFromFilenameAndText } from "@/lib/server/evaluation";
-import { jsonError, jsonOk } from "@/lib/server/http";
+import { extractPdfText, extractSkillsFromText } from "@/lib/server/evaluation";
+import { HttpError, handle, jsonOk } from "@/lib/server/http";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
-  try {
-    const contentType = request.headers.get("content-type") || "";
-    let filename = "";
-    let textPreview = "";
+const MAX_BYTES = 5 * 1024 * 1024;
 
-    if (contentType.includes("multipart/form-data")) {
-      const formData = await request.formData();
-      const file = formData.get("file");
-      if (!(file instanceof File)) {
-        return jsonError("Missing PDF file upload.", 400);
-      }
-      if (!file.name.toLowerCase().endsWith(".pdf")) {
-        return jsonError("Only PDF resume files are supported.", 400);
-      }
-      filename = file.name;
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      // Extract ASCII snippets from PDF bytes as lightweight metadata fallback
-      textPreview = new TextDecoder("latin1").decode(bytes.slice(0, 65536));
-    } else {
-      const body = (await request.json()) as { filename?: string };
-      filename = (body.filename || "").trim();
-      if (!filename) {
-        return jsonError("Resume filename is required.", 400);
-      }
+/** Preview skills from the text of an uploaded PDF resume. Nothing is stored. */
+export async function POST(request: Request) {
+  return handle(async () => {
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.includes("multipart/form-data")) {
+      throw new HttpError(400, "Upload the resume as a PDF file (multipart/form-data).");
+    }
+    let file: FormDataEntryValue | null;
+    try {
+      file = (await request.formData()).get("file");
+    } catch {
+      throw new HttpError(400, "Could not read the uploaded form.");
+    }
+    if (!(file instanceof File)) {
+      throw new HttpError(400, "Missing PDF file upload.");
+    }
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      throw new HttpError(400, "Only PDF resume files are supported.");
+    }
+    if (file.size > MAX_BYTES) {
+      throw new HttpError(413, "Resume must be 5 MB or smaller.");
     }
 
-    const extracted_skills = extractSkillsFromFilenameAndText(
-      filename,
-      textPreview
-    );
-    return jsonOk({ filename, extracted_skills });
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to extract resume skills",
-      500
-    );
-  }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const header = new TextDecoder("latin1").decode(bytes.slice(0, 5));
+    if (header !== "%PDF-") {
+      throw new HttpError(400, "That file is not a valid PDF.");
+    }
+
+    let text: string;
+    try {
+      text = await extractPdfText(bytes);
+    } catch {
+      throw new HttpError(400, "That PDF could not be read. Try exporting it again.");
+    }
+
+    const extracted_skills = extractSkillsFromText(text);
+    const note = !text.trim()
+      ? "No readable text found — the PDF may be a scanned image. Skills were not extracted."
+      : extracted_skills.length === 0
+        ? "No recognised technical skills were found in the resume text."
+        : undefined;
+
+    return jsonOk({ filename: file.name, extracted_skills, ...(note ? { note } : {}) });
+  });
 }

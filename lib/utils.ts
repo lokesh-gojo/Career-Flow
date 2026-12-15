@@ -14,8 +14,9 @@ export function formatTimestamp(seconds: number): string {
 export function isValidGitHubRepoUrl(url: string): boolean {
   try {
     const parsed = new URL(url.trim());
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
-    if (!parsed.hostname.includes("github.com")) return false;
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== "github.com" && host !== "www.github.com") return false;
     const segments = parsed.pathname.split("/").filter(Boolean);
     return segments.length >= 2;
   } catch {

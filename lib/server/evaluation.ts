@@ -8,63 +8,173 @@ import type {
   CandidateRecord,
   RubricCriterion,
 } from "@/lib/types";
-import { listAdaptiveQuestions } from "./repositories";
+import crypto from "node:crypto";
+import { candidateExists, listAdaptiveQuestions } from "./repositories";
+import type { ProgressPatch } from "./schemas";
 
-export function extractSkillsFromFilenameAndText(
-  filename: string,
-  rawText?: string
-): string[] {
-  const combined = `${filename} ${rawText ?? ""}`.toLowerCase();
-  const skills = new Set<string>([
-    "TypeScript",
-    "Next.js",
-    "PostgreSQL",
-    "REST API Design",
-  ]);
+import {
+  isValidAnswer,
+  MIN_RECORDED_ANSWER_SEC,
+  MIN_TEXT_ANSWER_CHARS,
+} from "@/lib/answer-rules";
 
-  const keywordMap: Array<[RegExp, string]> = [
-    [/fastapi|python/, "FastAPI"],
-    [/docker|container/, "Docker"],
-    [/pytorch|torch|ml|ai/, "PyTorch"],
-    [/pgvector|vector|rag|embedding/, "pgvector"],
-    [/eval|llm|guardrail/, "Evaluation Pipelines"],
-    [/pytest|vitest|jest|test/, "Pytest"],
-    [/sql|postgres|explain/, "SQL Query Tuning"],
-    [/react|tailwind/, "React & Tailwind CSS"],
-  ];
+export { isValidAnswer, MIN_RECORDED_ANSWER_SEC, MIN_TEXT_ANSWER_CHARS };
 
-  for (const [pattern, label] of keywordMap) {
-    if (pattern.test(combined)) {
-      skills.add(label);
-    }
+const ID_ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
+
+/** `APP-2026-` + 6 random chars (~7e8 combinations), retried on collision. */
+export function generateApplicantId(exists: (id: string) => boolean): string {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const bytes = crypto.randomBytes(6);
+    let suffix = "";
+    for (const b of bytes) suffix += ID_ALPHABET[b % ID_ALPHABET.length];
+    const id = `APP-2026-${suffix}`;
+    if (!exists(id)) return id;
   }
-  return Array.from(skills);
+  throw new Error("Could not allocate a unique applicant id.");
 }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Apply a candidate's edit to their saved progress. The server decides every
+ * step flag; the client can only change its profile, Step 2 acknowledgement
+ * and interview answers.
+ */
+export function deriveProgress(
+  prev: CandidatePortalProgress,
+  patch: ProgressPatch
+): CandidatePortalProgress {
+  const questions = listAdaptiveQuestions();
+  const known = new Set(questions.map((q) => q.id));
+
+  const applicant_profile = {
+    ...prev.applicant_profile,
+    ...(patch.applicant_profile ?? {}),
+  };
+  const interview_answers = patch.interview_answers
+    ? Object.fromEntries(
+        Object.entries(patch.interview_answers).filter(([id]) => known.has(id))
+      )
+    : prev.interview_answers;
+
+  const step1 =
+    applicant_profile.full_name.trim().length > 0 &&
+    EMAIL_RE.test(applicant_profile.email.trim()) &&
+    applicant_profile.ai_consent_accepted === true;
+  const step2 = step1 && (patch.step2_completed ?? prev.step2_completed);
+  const step3 = prev.step3_completed;
+  const step4 =
+    step3 &&
+    questions.length > 0 &&
+    questions.every((q) => isValidAnswer(interview_answers[q.id]));
+
+  return {
+    applicant_id: prev.applicant_id,
+    step1_completed: step1,
+    step2_completed: step2,
+    step3_completed: step3,
+    step4_completed: step4,
+    applicant_profile,
+    submission: prev.submission,
+    interview_answers,
+  };
+}
+
+/** Whole-word / phrase patterns only — "email" must never look like "ML". */
+const SKILL_PATTERNS: Array<[RegExp, string]> = [
+  [/\btypescript\b/i, "TypeScript"],
+  [/\bjavascript\b/i, "JavaScript"],
+  [/\bnext\.?js\b/i, "Next.js"],
+  [/\breact\b/i, "React"],
+  [/\btailwind(\s?css)?\b/i, "Tailwind CSS"],
+  [/\bnode\.?js\b/i, "Node.js"],
+  [/\bpython\b/i, "Python"],
+  [/\bfastapi\b/i, "FastAPI"],
+  [/\bdjango\b/i, "Django"],
+  [/\bjava\b(?!script)/i, "Java"],
+  [/\bgolang\b|\bgo\s+(developer|services?|backend)\b/i, "Go"],
+  [/\bpostgres(ql)?\b/i, "PostgreSQL"],
+  [/\bmysql\b/i, "MySQL"],
+  [/\bmongo(db)?\b/i, "MongoDB"],
+  [/\bsql\b/i, "SQL"],
+  [/\bpgvector\b/i, "pgvector"],
+  [/\bdocker\b/i, "Docker"],
+  [/\bkubernetes\b|\bk8s\b/i, "Kubernetes"],
+  [/\baws\b|\bamazon web services\b/i, "AWS"],
+  [/\brest(ful)?\s+apis?\b/i, "REST API Design"],
+  [/\bgraphql\b/i, "GraphQL"],
+  [/\bpytorch\b/i, "PyTorch"],
+  [/\btensorflow\b/i, "TensorFlow"],
+  [/\bmachine learning\b|\bml\b|\bai\b/i, "Machine Learning"],
+  [/\b(rag|embeddings?|vector search)\b/i, "Retrieval & Embeddings"],
+  [/\bpytest\b/i, "Pytest"],
+  [/\b(jest|vitest)\b/i, "JavaScript Testing"],
+  [/\bgit\b/i, "Git"],
+];
+
+export function extractSkillsFromText(text: string): string[] {
+  const found: string[] = [];
+  for (const [pattern, label] of SKILL_PATTERNS) {
+    if (pattern.test(text) && !found.includes(label)) found.push(label);
+  }
+  return found;
+}
+
+/** Extract the text layer of a PDF. Throws if the bytes are not a readable PDF. */
+export async function extractPdfText(bytes: Uint8Array): Promise<string> {
+  const { extractText, getDocumentProxy } = await import("unpdf");
+  const pdf = await getDocumentProxy(bytes);
+  const { text } = await extractText(pdf, { mergePages: true });
+  return text;
+}
+
+interface BiasRule {
+  template: BiasWarning;
+  patterns: RegExp[];
+}
+
+const BIAS_RULES: BiasRule[] = [
+  {
+    template: DEFAULT_BIAS_WARNINGS[0],
+    patterns: [
+      /\b(rock\s?stars?|ninjas?|gurus?|wizards?)\b/i,
+      /\b(1\d|[2-9]\d)\s*\+?\s*(years|yrs)\b/i,
+    ],
+  },
+  {
+    template: DEFAULT_BIAS_WARNINGS[1],
+    patterns: [
+      /\b(iiit|iit|nit)s?\b/i,
+      /\bbits\s+pilani\b/i,
+      /\btier[-\s]?(1|one|i)\b/i,
+      /\b(top|premier|elite|reputed)[-\s](tier\s)?(college|institute|university|school)s?\b/i,
+    ],
+  },
+  {
+    template: DEFAULT_BIAS_WARNINGS[2],
+    patterns: [
+      /\bno\s+(unexplained\s+)?(career|employment|work)?\s*gaps?\b/i,
+      /\bcareer\s+gaps?\b/i,
+      /\bgaps?\s+in\s+(employment|career|work history)\b/i,
+      /\bcontinuous\s+employment\b/i,
+    ],
+  },
+];
 
 export function analyzeJdForFairRubric(jdText: string): {
   criteria: RubricCriterion[];
   warnings: BiasWarning[];
 } {
-  const lower = jdText.toLowerCase();
   const warnings: BiasWarning[] = [];
 
-  if (
-    lower.includes("rockstar") ||
-    lower.includes("ninja") ||
-    lower.includes("10+ years")
-  ) {
-    warnings.push({ ...DEFAULT_BIAS_WARNINGS[0], resolved: false });
-  }
-  if (
-    lower.includes("tier-1") ||
-    lower.includes("iit") ||
-    lower.includes("nit") ||
-    lower.includes("college")
-  ) {
-    warnings.push({ ...DEFAULT_BIAS_WARNINGS[1], resolved: false });
-  }
-  if (lower.includes("gap") || lower.includes("career gaps")) {
-    warnings.push({ ...DEFAULT_BIAS_WARNINGS[2], resolved: false });
+  for (const rule of BIAS_RULES) {
+    const match = rule.patterns
+      .map((p) => jdText.match(p))
+      .find((m): m is RegExpMatchArray => Boolean(m));
+    if (match) {
+      warnings.push({ ...rule.template, flagged_phrase: excerpt(jdText, match), resolved: false });
+    }
   }
   if (warnings.length === 0 && jdText.trim().length > 0) {
     warnings.push({
@@ -92,8 +202,8 @@ export function buildCandidateRecordFromProgress(
   const applicantId =
     progress.applicant_id ||
     existing?.applicant_id ||
-    `APP-2026-${Math.floor(500 + Math.random() * 450)}`;
-  const shortCode = applicantId.slice(-3);
+    generateApplicantId(candidateExists);
+  const shortCode = applicantId.replace(/^APP-\d{4}-/, "");
 
   const profile = progress.applicant_profile;
   const submission = progress.submission;
@@ -102,11 +212,12 @@ export function buildCandidateRecordFromProgress(
 
   const answeredEntries = questions
     .map((q) => ({ q, ans: answers[q.id] }))
-    .filter((item) => item.ans?.recorded);
+    .filter((item) => isValidAnswer(item.ans));
 
   const hasLiveDemo = Boolean(submission.live_demo_url?.trim());
   const answeredCount = answeredEntries.length;
-  const step4Complete = progress.step4_completed || answeredCount === questions.length;
+  const step4Complete =
+    questions.length > 0 && answeredCount === questions.length;
 
   const baseScore = 72 + (hasLiveDemo ? 6 : 0) + answeredCount * 4;
   const evidenceScore = Math.min(96, baseScore);
@@ -136,7 +247,7 @@ export function buildCandidateRecordFromProgress(
     abstention_flag: !step4Complete,
     abstention_reason: step4Complete
       ? undefined
-      : "Step 3 walkthrough verified; awaiting all 3 Step 4 adaptive probing responses before final band lock.",
+      : `Awaiting substantive answers to all ${questions.length} Step 4 follow-up questions (text ≥ ${MIN_TEXT_ANSWER_CHARS} characters or recordings ≥ ${MIN_RECORDED_ANSWER_SEC} s). Insufficient evidence is routed to human review, not scored.`,
     evidence_score: step4Complete ? evidenceScore : null,
     personal_action_signal: {
       i_count: 18 + answeredCount * 3,
@@ -247,7 +358,7 @@ export function buildCandidateRecordFromProgress(
           ans?.transcript_or_note || "Awaiting candidate response.",
         answer_mode: ans?.mode || "text",
         duration_sec: ans?.duration_sec || 0,
-        verified_ownership: Boolean(ans?.recorded),
+        verified_ownership: isValidAnswer(ans),
       };
     }),
     counterfactuals: step4Complete
@@ -288,4 +399,37 @@ export function buildCandidateRecordFromProgress(
       },
     ],
   };
+}
+
+/** The sentence-ish context around a match, so recruiters see what was flagged. */
+function excerpt(text: string, match: RegExpMatchArray): string {
+  const index = match.index ?? 0;
+  const start = Math.max(0, text.lastIndexOf(".", index) + 1, index - 60);
+  const endDot = text.indexOf(".", index + match[0].length);
+  const end = Math.min(text.length, endDot === -1 ? index + match[0].length + 60 : endDot, index + match[0].length + 60);
+  return text.slice(start, end).trim();
+}
+
+/**
+ * Decide what a candidate-side save may change on an existing record.
+ * Once a recruiter has decided, the record is frozen so the decision, stage and
+ * band they saw can't silently change. Before that, checklist ticks carry over.
+ */
+export function mergeCandidateUpdate(
+  existing: CandidateRecord | null,
+  rebuilt: CandidateRecord
+): CandidateRecord {
+  if (!existing) return rebuilt;
+  if (isDecided(existing)) return existing;
+  const ticked = new Map(existing.counterfactuals.map((c) => [c.id, c.completed]));
+  return {
+    ...rebuilt,
+    counterfactuals: rebuilt.counterfactuals.map((c) =>
+      ticked.has(c.id) ? { ...c, completed: Boolean(ticked.get(c.id)) } : c
+    ),
+  };
+}
+
+export function isDecided(candidate: CandidateRecord): boolean {
+  return candidate.recruiter_decision !== "pending";
 }

@@ -20,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SimulatedBadge } from "@/components/shared/simulated-badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -111,7 +112,7 @@ export default function SubmitPage() {
     const verifyPromise = verifySubmissionPipelineApi({
       github_url: githubUrl.trim(),
       live_demo_url: liveDemoUrl.trim() || undefined,
-      video_filename: videoName || "walkthrough-demo.webm",
+      video_filename: videoName,
     });
 
     const interval = setInterval(async () => {
@@ -139,7 +140,7 @@ export default function SubmitPage() {
           toast({
             title: "Proof-of-Work verification complete",
             description:
-              "Your STAR 60-second brief and 3 adaptive interview questions are saved to SQLite.",
+              "Your submission is saved. The verification checks are simulated in this demo.",
             variant: "success",
           });
         } catch (err) {
@@ -469,9 +470,12 @@ export default function SubmitPage() {
                   questions.
                 </CardDescription>
               </div>
-              <Badge variant={pipelineDone ? "emerald" : "default"}>
-                {pipelineDone ? "All 4 Checks Complete" : "Processing"}
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <SimulatedBadge title="These four checks are not implemented yet; the steps are shown for the demo and nothing is actually verified." />
+                <Badge variant={pipelineDone ? "amber" : "default"}>
+                  {pipelineDone ? "Demo run complete" : "Processing"}
+                </Badge>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -516,7 +520,7 @@ export default function SubmitPage() {
                       </p>
                       <span className="text-xs font-medium text-[#6B7280]">
                         {isComplete
-                          ? "Passed"
+                          ? "Simulated"
                           : isActive
                           ? "Running..."
                           : "Queued"}

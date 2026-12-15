@@ -1,46 +1,46 @@
+import { getCandidateSessionId, isRecruiter } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
-import { jsonError, jsonOk } from "@/lib/server/http";
-import { getCandidateById } from "@/lib/server/repositories";
+import { HttpError, handle, jsonOk } from "@/lib/server/http";
+import { isBlindRequest, redactCandidate } from "@/lib/server/redact";
+import { getCandidateById, getPortalProgress } from "@/lib/server/repositories";
 
 export const runtime = "nodejs";
 
+function ownsApplication(request: Request, applicantId: string): boolean {
+  const sessionId = getCandidateSessionId(request);
+  return Boolean(sessionId && getPortalProgress(sessionId).applicant_id === applicantId);
+}
+
 export async function PATCH(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string; cfId: string }> }
 ) {
-  try {
+  return handle(async () => {
     const { id, cfId } = await context.params;
+    if (!isRecruiter(request) && !ownsApplication(request, id)) {
+      throw new HttpError(403, "You can only update your own feedback checklist.");
+    }
     const candidate = getCandidateById(id);
     if (!candidate) {
-      return jsonError("Candidate not found.", 404);
+      throw new HttpError(404, "Candidate not found.");
     }
 
     let found = false;
-    const updatedCounterfactuals = candidate.counterfactuals.map((item) => {
-      if (item.id === cfId) {
-        found = true;
-        return { ...item, completed: !item.completed };
-      }
-      return item;
+    const updated = candidate.counterfactuals.map((item) => {
+      if (item.id !== cfId) return item;
+      found = true;
+      return { ...item, completed: !item.completed };
     });
-
     if (!found) {
-      return jsonError("Counterfactual item not found.", 404);
+      throw new HttpError(404, "Counterfactual item not found.");
     }
 
-    const db = getDb();
-    db.prepare(
-      "UPDATE candidates SET counterfactuals_json = ? WHERE applicant_id = ?"
-    ).run(JSON.stringify(updatedCounterfactuals), id);
+    getDb()
+      .prepare("UPDATE candidates SET counterfactuals_json = ? WHERE applicant_id = ?")
+      .run(JSON.stringify(updated), id);
 
-    return jsonOk({
-      ok: true,
-      candidate: getCandidateById(id),
-    });
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to toggle counterfactual",
-      500
-    );
-  }
+    const fresh = getCandidateById(id);
+    const blind = isBlindRequest(request) && isRecruiter(request);
+    return jsonOk({ ok: true, candidate: fresh && blind ? redactCandidate(fresh) : fresh });
+  });
 }

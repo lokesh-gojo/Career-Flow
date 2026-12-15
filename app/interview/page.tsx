@@ -29,6 +29,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CandidateMiniStepper } from "@/components/candidate/process-stepper";
 import { usePortal } from "@/components/shared/portal-provider";
 import { fetchAdaptiveQuestions } from "@/lib/api";
+import {
+  isValidAnswer,
+  MIN_RECORDED_ANSWER_SEC,
+  MIN_TEXT_ANSWER_CHARS,
+} from "@/lib/answer-rules";
 import type { AdaptiveQuestion } from "@/lib/types";
 import { cn, formatTimestamp } from "@/lib/utils";
 
@@ -87,7 +92,15 @@ export default function InterviewPage() {
     if (!currentQuestion) return;
     if (isRecording) {
       setIsRecording(false);
-      const savedSec = Math.max(elapsedSec, 12);
+      const savedSec = elapsedSec;
+      if (savedSec < MIN_RECORDED_ANSWER_SEC) {
+        toast({
+          title: "Recording too short",
+          description: `Record at least ${MIN_RECORDED_ANSWER_SEC} seconds so your answer counts as evidence.`,
+          variant: "error",
+        });
+        return;
+      }
       const updated = {
         ...answers,
         [currentQuestion.id]: {
@@ -117,7 +130,7 @@ export default function InterviewPage() {
 
   const saveTextAnswer = () => {
     if (!currentQuestion) return;
-    if (textDraft.trim().length < 20) {
+    if (textDraft.trim().length < MIN_TEXT_ANSWER_CHARS) {
       toast({
         title: "Response too short",
         description: "Please write at least 20 characters explaining your implementation.",
@@ -147,7 +160,7 @@ export default function InterviewPage() {
 
   const allAnswered =
     questions.length > 0 &&
-    questions.every((q) => Boolean(answers[q.id]?.recorded));
+    questions.every((q) => isValidAnswer(answers[q.id]));
 
   const finishInterview = () => {
     updateProgress((prev) => ({

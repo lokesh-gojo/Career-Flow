@@ -13,16 +13,49 @@ import type {
   TaskBrief,
 } from "./types";
 
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function apiJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   const res = await fetch(input, {
     ...init,
     cache: "no-store",
+    credentials: "same-origin",
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+    throw new ApiError(res.status, data.error || `Request failed (${res.status})`);
   }
   return data;
+}
+
+export async function recruiterLogin(password: string): Promise<void> {
+  await apiJson("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+}
+
+export async function recruiterLogout(): Promise<void> {
+  await apiJson("/api/auth/logout", { method: "POST" });
+}
+
+/** The signed-in candidate's own record, or null if they haven't submitted yet. */
+export async function fetchMyCandidate(): Promise<CandidateRecord | null> {
+  try {
+    return await apiJson<CandidateRecord>("/api/me/candidate");
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 export async function fetchTaskBrief(): Promise<TaskBrief> {
@@ -33,22 +66,22 @@ export async function fetchAdaptiveQuestions(): Promise<AdaptiveQuestion[]> {
   return apiJson<AdaptiveQuestion[]>("/api/interview/questions");
 }
 
-export async function fetchCandidates(): Promise<CandidateRecord[]> {
-  return apiJson<CandidateRecord[]>("/api/candidates");
+export async function fetchCandidates(blind = false): Promise<CandidateRecord[]> {
+  return apiJson<CandidateRecord[]>(`/api/candidates${blind ? "?blind=true" : ""}`);
 }
 
 export async function fetchCandidateById(
-  applicantId: string
+  applicantId: string,
+  blind = false
 ): Promise<CandidateRecord | null> {
-  const res = await fetch(`/api/candidates/${encodeURIComponent(applicantId)}`, {
-    cache: "no-store",
-  });
-  if (res.status === 404) return null;
-  const data = (await res.json()) as CandidateRecord & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || `Failed to fetch candidate (${res.status})`);
+  try {
+    return await apiJson<CandidateRecord>(
+      `/api/candidates/${encodeURIComponent(applicantId)}${blind ? "?blind=true" : ""}`
+    );
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
   }
-  return data;
 }
 
 export async function fetchCareerFlowMatches(): Promise<CareerFlowJobMatch[]> {
@@ -59,8 +92,10 @@ export async function submitRecruiterDecision(payload: {
   applicant_id: string;
   decision: RecruiterDecision;
   override_note?: string;
+  blind?: boolean;
 }): Promise<{ ok: boolean; updated_at: string; candidate?: CandidateRecord }> {
-  return apiJson(`/api/candidates/${encodeURIComponent(payload.applicant_id)}/decision`, {
+  const qs = payload.blind ? "?blind=true" : "";
+  return apiJson(`/api/candidates/${encodeURIComponent(payload.applicant_id)}/decision${qs}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -180,26 +215,12 @@ export async function updateEmergingSkillApi(
 
 export async function extractSkillsFromResumeFile(
   file: File
-): Promise<string[]> {
+): Promise<{ skills: string[]; note?: string }> {
   const formData = new FormData();
   formData.append("file", file);
-  const data = await apiJson<{ filename: string; extracted_skills: string[] }>(
+  const data = await apiJson<{ filename: string; extracted_skills: string[]; note?: string }>(
     "/api/resume/extract",
     { method: "POST", body: formData }
   );
-  return data.extracted_skills;
-}
-
-export async function extractSkillsFromResumeFilename(
-  filename: string
-): Promise<string[]> {
-  const data = await apiJson<{ filename: string; extracted_skills: string[] }>(
-    "/api/resume/extract",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename }),
-    }
-  );
-  return data.extracted_skills;
+  return { skills: data.extracted_skills, note: data.note };
 }

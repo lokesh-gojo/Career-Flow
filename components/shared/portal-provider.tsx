@@ -11,16 +11,15 @@ import React, {
 import { usePathname, useRouter } from "next/navigation";
 import { CheckCircle2, AlertTriangle, Info, X } from "lucide-react";
 import {
+  ApiError,
   fetchCandidates,
+  fetchMyCandidate,
   fetchPortalProgressApi,
   resetPortalProgressApi,
   savePortalProgressApi,
   toggleCandidateCounterfactualApi,
 } from "@/lib/api";
-import {
-  INITIAL_CANDIDATES,
-  INITIAL_CANDIDATE_PROGRESS,
-} from "@/lib/mock-data";
+import { INITIAL_CANDIDATE_PROGRESS } from "@/lib/mock-data";
 import type {
   CandidatePortalProgress,
   CandidateRecord,
@@ -46,7 +45,10 @@ interface PortalContextValue {
     updater: (prev: CandidatePortalProgress) => CandidatePortalProgress
   ) => void;
   resetDemoProgress: () => void;
+  /** Recruiter view of all candidates (empty unless signed in as a recruiter). */
   candidates: CandidateRecord[];
+  /** The signed-in candidate's own evaluation record, if submitted. */
+  myCandidate: CandidateRecord | null;
   refreshCandidates: () => Promise<void>;
   upsertLocalCandidate: (candidate: CandidateRecord) => void;
   updateCandidateDecision: (
@@ -75,8 +77,10 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   const [progress, setProgress] = useState<CandidatePortalProgress>(
     INITIAL_CANDIDATE_PROGRESS
   );
-  const [candidates, setCandidates] =
-    useState<CandidateRecord[]>(INITIAL_CANDIDATES);
+  const [candidates, setCandidates] = useState<CandidateRecord[]>([]);
+  const [myCandidate, setMyCandidate] = useState<CandidateRecord | null>(null);
+  const isRecruiterRoute =
+    Boolean(pathname?.startsWith("/recruiter")) && pathname !== "/recruiter/login";
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   useEffect(() => {
@@ -95,25 +99,28 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   const refreshCandidates = useCallback(async () => {
+    if (!isRecruiterRoute) return;
     try {
-      const list = await fetchCandidates();
-      setCandidates(list);
-    } catch {
-      // Retain existing candidates if backend is temporarily unavailable
+      setCandidates(await fetchCandidates(proxyBlind));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        setCandidates([]);
+        router.push(`/recruiter/login?next=${encodeURIComponent(pathname || "/recruiter/dashboard")}`);
+      }
+      // Otherwise keep the current list on a transient failure
     }
-  }, []);
+  }, [isRecruiterRoute, proxyBlind, router, pathname]);
 
+  // Candidate-side state: own progress and own record.
   useEffect(() => {
     let active = true;
     Promise.all([
       fetchPortalProgressApi().catch(() => null),
-      fetchCandidates().catch(() => null),
-    ]).then(([serverProgress, serverCandidates]) => {
+      fetchMyCandidate().catch(() => null),
+    ]).then(([serverProgress, mine]) => {
       if (!active) return;
       if (serverProgress) setProgress(serverProgress);
-      if (serverCandidates && serverCandidates.length > 0) {
-        setCandidates(serverCandidates);
-      }
+      setMyCandidate(mine);
       setHydrated(true);
     });
     return () => {
@@ -121,7 +128,18 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Recruiter-side state: refetch whenever the blind setting changes, so
+  // identities never reach the browser while Proxy-Blind is on.
+  useEffect(() => {
+    if (isRecruiterRoute) {
+      void refreshCandidates();
+    }
+  }, [isRecruiterRoute, refreshCandidates]);
+
   const upsertLocalCandidate = useCallback((candidate: CandidateRecord) => {
+    setMyCandidate((prev) =>
+      prev && prev.applicant_id === candidate.applicant_id ? candidate : prev
+    );
     setCandidates((prev) => {
       const idx = prev.findIndex(
         (c) => c.applicant_id === candidate.applicant_id
@@ -141,16 +159,25 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
           .then(({ progress: saved, candidate }) => {
             setProgress(saved);
             if (candidate) {
-              upsertLocalCandidate(candidate);
+              setMyCandidate(candidate);
             }
           })
-          .catch(() => {
-            // Keep optimistic state on transient network failure
+          .catch((err) => {
+            // Keep optimistic state on a transient network failure, but say so
+            // when the server rejected the data.
+            if (err instanceof ApiError && err.status < 500) {
+              const id = `${Date.now()}-save`;
+              setToasts((prev) => [
+                ...prev,
+                { id, title: "Your changes were not saved", description: err.message, variant: "error" },
+              ]);
+              setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 6000);
+            }
           });
         return next;
       });
     },
-    [upsertLocalCandidate]
+    []
   );
 
   const resetDemoProgress = useCallback(() => {
@@ -158,12 +185,12 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
     void resetPortalProgressApi()
       .then(({ progress: resetState }) => {
         setProgress(resetState);
-        return refreshCandidates();
+        setMyCandidate(null);
       })
       .catch(() => {
         // Ignore transient failure
       });
-  }, [refreshCandidates]);
+  }, []);
 
   const setRole = useCallback(
     (nextRole: UserRole, navigate = true) => {
@@ -205,6 +232,13 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
 
   const toggleCandidateCounterfactual = useCallback(
     (applicantId: string, counterfactualId: string) => {
+      const flip = (c: CandidateRecord): CandidateRecord => ({
+        ...c,
+        counterfactuals: c.counterfactuals.map((item) =>
+          item.id === counterfactualId ? { ...item, completed: !item.completed } : item
+        ),
+      });
+      setMyCandidate((prev) => (prev && prev.applicant_id === applicantId ? flip(prev) : prev));
       setCandidates((prev) =>
         prev.map((c) =>
           c.applicant_id === applicantId
@@ -221,13 +255,20 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       );
       void toggleCandidateCounterfactualApi(applicantId, counterfactualId)
         .then(({ candidate }) => {
-          if (candidate) upsertLocalCandidate(candidate);
+          if (candidate) {
+            setMyCandidate((prev) =>
+              prev && prev.applicant_id === candidate.applicant_id ? candidate : prev
+            );
+            setCandidates((prev) =>
+              prev.map((c) => (c.applicant_id === candidate.applicant_id ? candidate : c))
+            );
+          }
         })
         .catch(() => {
           // Optimistic state retained
         });
     },
-    [upsertLocalCandidate]
+    []
   );
 
   const toast = useCallback((msg: Omit<ToastMessage, "id">) => {
@@ -249,6 +290,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       updateProgress,
       resetDemoProgress,
       candidates,
+      myCandidate,
       refreshCandidates,
       upsertLocalCandidate,
       updateCandidateDecision,
@@ -264,6 +306,7 @@ export function PortalProvider({ children }: { children: React.ReactNode }) {
       updateProgress,
       resetDemoProgress,
       candidates,
+      myCandidate,
       refreshCandidates,
       upsertLocalCandidate,
       updateCandidateDecision,

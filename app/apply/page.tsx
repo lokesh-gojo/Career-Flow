@@ -95,12 +95,14 @@ export default function ApplyPage() {
     setResumeName(file.name);
     setExtracting(true);
     try {
-      const skills = await extractSkillsFromResumeFile(file);
+      const { skills, note } = await extractSkillsFromResumeFile(file);
       setExtractedSkills(skills);
       toast({
-        title: "Skills extracted for your preview",
-        description: `${skills.length} technical skills parsed from ${file.name}. Institution & gap metadata stay hidden in blind review.`,
-        variant: "info",
+        title: skills.length ? "Skills extracted for your preview" : "No skills found",
+        description:
+          note ??
+          `${skills.length} technical skills found in the text of ${file.name}. Institution & gap metadata stay hidden in blind review.`,
+        variant: skills.length ? "info" : "warning",
       });
     } catch (err) {
       toast({
@@ -337,6 +339,7 @@ export default function ApplyPage() {
                   <span>{resumeName ? "Replace PDF" : "Choose PDF"}</span>
                   <input
                     type="file"
+                    aria-label="Upload resume (PDF, up to 5 MB)"
                     accept=".pdf,application/pdf"
                     onChange={handleResumeUpload}
                     className="sr-only"
@@ -424,12 +427,13 @@ export default function ApplyPage() {
 
             <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-blue-200 bg-white p-3.5">
               <Checkbox
+                aria-labelledby="apply-consent-label"
                 checked={consentChecked}
                 onCheckedChange={(checked) =>
                   setConsentChecked(Boolean(checked))
                 }
               />
-              <span className="text-xs leading-relaxed text-[#111827]">
+              <span id="apply-consent-label" className="text-xs leading-relaxed text-[#111827]">
                 I understand and consent to AI-assisted code &amp; transcript
                 summarization under these blind-review and human-oversight
                 guarantees. *

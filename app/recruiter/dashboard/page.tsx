@@ -20,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { DemoDataNotice, SimulatedBadge } from "@/components/shared/simulated-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,6 +153,7 @@ export default function RecruiterDashboardPage() {
             <span>Screening Time Saved</span>
             <Clock className="h-4 w-4 text-[#1E3A8A]" />
           </div>
+          <SimulatedBadge className="mt-1" title="Estimated from sample data, not measured." />
           <p className="mt-2 text-2xl font-bold text-[#111827]">
             {kpis.timeSaved}
           </p>
@@ -165,6 +167,7 @@ export default function RecruiterDashboardPage() {
             <span className="font-semibold">Adverse Impact Ratio</span>
             <Scale className="h-4 w-4" />
           </div>
+          <SimulatedBadge className="mt-1" title="Sample cohort data, not computed from real applicant outcomes." />
           <p className="mt-2 text-xl font-bold text-[#059669]">
             {kpis.adverseImpact}
           </p>
@@ -200,6 +203,11 @@ export default function RecruiterDashboardPage() {
             </div>
           </div>
 
+          <DemoDataNotice>
+            Evidence scores and bands are produced by a placeholder formula, not by AI
+            grading of the submitted work. Use them to try the workflow, not to make
+            hiring decisions.
+          </DemoDataNotice>
           <Tabs
             value={bandFilter}
             onValueChange={(v) => setBandFilter(v as "all" | CandidateBand)}

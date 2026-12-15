@@ -7,7 +7,6 @@ import {
   DEFAULT_BIAS_WARNINGS,
   DEFAULT_RUBRIC_CRITERIA,
   INITIAL_CANDIDATES,
-  INITIAL_CANDIDATE_PROGRESS,
   INITIAL_EMERGING_SKILLS,
   INITIAL_PROXY_VARIABLES,
   SAMPLE_MESSY_JD,
@@ -261,27 +260,6 @@ export function seedDatabaseIfEmpty(db: DatabaseSync): void {
     }
   }
 
-  const existingProgress = db
-    .prepare("SELECT COUNT(*) AS cnt FROM portal_progress")
-    .get() as { cnt: number };
+  // Candidate progress rows are created per session on first use (see /api/progress).
 
-  if (existingProgress.cnt === 0) {
-    db.prepare(`
-      INSERT INTO portal_progress (
-        id, applicant_id, step1_completed, step2_completed, step3_completed, step4_completed,
-        applicant_profile_json, submission_json, interview_answers_json, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "default",
-      null,
-      INITIAL_CANDIDATE_PROGRESS.step1_completed ? 1 : 0,
-      INITIAL_CANDIDATE_PROGRESS.step2_completed ? 1 : 0,
-      INITIAL_CANDIDATE_PROGRESS.step3_completed ? 1 : 0,
-      INITIAL_CANDIDATE_PROGRESS.step4_completed ? 1 : 0,
-      JSON.stringify(INITIAL_CANDIDATE_PROGRESS.applicant_profile),
-      JSON.stringify(INITIAL_CANDIDATE_PROGRESS.submission),
-      JSON.stringify(INITIAL_CANDIDATE_PROGRESS.interview_answers),
-      new Date().toISOString()
-    );
-  }
 }

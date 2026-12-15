@@ -1,16 +1,12 @@
+import { requireRecruiter } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
-import { jsonError, jsonOk } from "@/lib/server/http";
+import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
+import { isBlindRequest, redactCandidate } from "@/lib/server/redact";
 import { getCandidateById } from "@/lib/server/repositories";
+import { DecisionSchema } from "@/lib/server/schemas";
 import type { RecruiterDecision } from "@/lib/types";
 
 export const runtime = "nodejs";
-
-const VALID_DECISIONS: RecruiterDecision[] = [
-  "pending",
-  "shortlisted",
-  "more_evidence",
-  "rejected",
-];
 
 const STAGE_MAP: Record<RecruiterDecision, string> = {
   pending: "Pending Review",
@@ -23,20 +19,13 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  try {
+  return handle(async () => {
+    requireRecruiter(request);
     const { id } = await context.params;
+    const body = await readJson(request, DecisionSchema);
     const candidate = getCandidateById(id);
     if (!candidate) {
-      return jsonError("Candidate not found.", 404);
-    }
-
-    const body = (await request.json()) as {
-      decision?: RecruiterDecision;
-      override_note?: string;
-    };
-
-    if (!body.decision || !VALID_DECISIONS.includes(body.decision)) {
-      return jsonError("Invalid recruiter decision.", 400);
+      throw new HttpError(404, "Candidate not found.");
     }
 
     const isOverride =
@@ -46,32 +35,25 @@ export async function PATCH(
 
     const note = (body.override_note || "").trim();
     if (isOverride && note.length < 10) {
-      return jsonError(
-        "A justification note (10+ characters) is required when overriding the AI evaluation band.",
-        400
+      throw new HttpError(
+        400,
+        "A justification note (10+ characters) is required when overriding the AI evaluation band."
       );
     }
 
-    const nextStage = STAGE_MAP[body.decision];
-    const finalNote = note || candidate.override_note || null;
-
-    const db = getDb();
-    db.prepare(
-      `UPDATE candidates
-       SET recruiter_decision = ?, override_note = ?, stage_status = ?
-       WHERE applicant_id = ?`
-    ).run(body.decision, finalNote, nextStage, id);
+    getDb()
+      .prepare(
+        `UPDATE candidates
+         SET recruiter_decision = ?, override_note = ?, stage_status = ?
+         WHERE applicant_id = ?`
+      )
+      .run(body.decision, note || null, STAGE_MAP[body.decision], id);
 
     const updated = getCandidateById(id);
     return jsonOk({
       ok: true,
       updated_at: new Date().toISOString(),
-      candidate: updated,
+      candidate: updated && isBlindRequest(request) ? redactCandidate(updated) : updated,
     });
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to save recruiter decision",
-      500
-    );
-  }
+  });
 }

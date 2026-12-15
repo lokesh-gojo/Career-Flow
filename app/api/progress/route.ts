@@ -1,92 +1,63 @@
-import { INITIAL_CANDIDATE_PROGRESS } from "@/lib/mock-data";
-import { getDb } from "@/lib/server/db";
-import { buildCandidateRecordFromProgress } from "@/lib/server/evaluation";
-import { jsonError, jsonOk } from "@/lib/server/http";
 import {
+  ensureCandidateSession,
+  withSessionCookie,
+} from "@/lib/server/auth";
+import {
+  buildCandidateRecordFromProgress,
+  deriveProgress,
+  mergeCandidateUpdate,
+} from "@/lib/server/evaluation";
+import { handle, jsonOk, readJson } from "@/lib/server/http";
+import {
+  deleteCandidate,
+  deletePortalProgress,
   getCandidateById,
   getPortalProgress,
   savePortalProgress,
   upsertCandidate,
 } from "@/lib/server/repositories";
-import type { CandidatePortalProgress } from "@/lib/types";
+import { ProgressPatchSchema } from "@/lib/server/schemas";
 
 export const runtime = "nodejs";
 
-export async function GET() {
-  try {
-    return jsonOk(getPortalProgress());
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to read progress",
-      500
-    );
-  }
+export async function GET(request: Request) {
+  return handle(async () => {
+    const session = ensureCandidateSession(request);
+    return withSessionCookie(jsonOk(getPortalProgress(session.id)), session.setCookie);
+  });
 }
 
 export async function PUT(request: Request) {
-  try {
-    const body = (await request.json()) as Partial<CandidatePortalProgress>;
-    const current = getPortalProgress();
+  return handle(async () => {
+    const session = ensureCandidateSession(request);
+    const patch = await readJson(request, ProgressPatchSchema);
+    const current = getPortalProgress(session.id);
+    const next = deriveProgress(current, patch);
 
-    const sanitizedPreview =
-      body.submission?.video_preview_url?.startsWith("blob:")
-        ? ""
-        : body.submission?.video_preview_url ?? current.submission.video_preview_url;
-
-    const merged: CandidatePortalProgress = {
-      ...current,
-      ...body,
-      applicant_profile: {
-        ...current.applicant_profile,
-        ...(body.applicant_profile ?? {}),
-      },
-      submission: {
-        ...current.submission,
-        ...(body.submission ?? {}),
-        video_preview_url: sanitizedPreview,
-      },
-      interview_answers: body.interview_answers ?? current.interview_answers,
-    };
-
-    let syncedCandidate = null;
-    if (merged.step3_completed || merged.step4_completed) {
-      const existing = merged.applicant_id
-        ? getCandidateById(merged.applicant_id)
-        : null;
-      const generated = buildCandidateRecordFromProgress(merged, existing);
-      merged.applicant_id = generated.applicant_id;
-      syncedCandidate = upsertCandidate(generated);
+    let candidate = null;
+    if (next.step3_completed && next.applicant_id) {
+      const existing = getCandidateById(next.applicant_id);
+      const merged = mergeCandidateUpdate(existing, buildCandidateRecordFromProgress(next, existing));
+      candidate = merged === existing ? existing : upsertCandidate(merged);
     }
 
-    const saved = savePortalProgress(merged);
-    return jsonOk({ progress: saved, candidate: syncedCandidate });
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to save progress",
-      500
-    );
-  }
+    const saved = savePortalProgress(session.id, next);
+    return withSessionCookie(jsonOk({ progress: saved, candidate }), session.setCookie);
+  });
 }
 
-export async function DELETE() {
-  try {
-    const current = getPortalProgress();
+/** Withdraw: removes only the caller's own application and progress. */
+export async function DELETE(request: Request) {
+  return handle(async () => {
+    const session = ensureCandidateSession(request);
+    const current = getPortalProgress(session.id);
     if (current.applicant_id) {
-      const db = getDb();
-      db.prepare("DELETE FROM candidates WHERE applicant_id = ?").run(
-        current.applicant_id
-      );
+      deleteCandidate(current.applicant_id);
     }
-    const resetState: CandidatePortalProgress = {
-      ...INITIAL_CANDIDATE_PROGRESS,
-      applicant_id: undefined,
-    };
-    savePortalProgress(resetState);
-    return jsonOk({ progress: resetState });
-  } catch (err) {
-    return jsonError(
-      err instanceof Error ? err.message : "Failed to reset progress",
-      500
+    deletePortalProgress(session.id);
+    return withSessionCookie(
+      jsonOk({ progress: getPortalProgress(session.id) }),
+      session.setCookie
     );
-  }
+  });
 }

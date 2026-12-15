@@ -30,14 +30,20 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QrCertificateModal } from "@/components/candidate/qr-certificate-modal";
 import { usePortal } from "@/components/shared/portal-provider";
 import { fetchCareerFlowMatches } from "@/lib/api";
-import type { CareerFlowJobMatch, VerifiedBadge } from "@/lib/types";
+import { SimulatedBadge } from "@/components/shared/simulated-badge";
+import { INITIAL_CANDIDATES } from "@/lib/mock-data";
+import type { CandidateRecord, CareerFlowJobMatch, VerifiedBadge } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function CandidateDashboardPage() {
-  const { candidates, progress, toggleCandidateCounterfactual, toast } =
-    usePortal();
+  const { myCandidate, toggleCandidateCounterfactual, toast } = usePortal();
+  // Fictional sample profiles bundled with the app, for previewing the hub
+  // before (or alongside) your own results. Never other applicants' data.
+  const [samples, setSamples] = useState<CandidateRecord[]>(() =>
+    structuredClone(INITIAL_CANDIDATES)
+  );
   const [selectedId, setSelectedId] = useState<string>(
-    progress.applicant_id || "APP-2026-317"
+    INITIAL_CANDIDATES[2]?.applicant_id ?? INITIAL_CANDIDATES[0].applicant_id
   );
   const [matches, setMatches] = useState<CareerFlowJobMatch[]>([]);
   const [loadingMatches, setLoadingMatches] = useState(true);
@@ -47,10 +53,34 @@ export default function CandidateDashboardPage() {
   const [modalBadge, setModalBadge] = useState<VerifiedBadge | null>(null);
 
   useEffect(() => {
-    if (progress.applicant_id) {
-      setSelectedId(progress.applicant_id);
+    if (myCandidate) {
+      setSelectedId(myCandidate.applicant_id);
     }
-  }, [progress.applicant_id]);
+  }, [myCandidate?.applicant_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const profiles = useMemo(
+    () => (myCandidate ? [myCandidate, ...samples] : samples),
+    [myCandidate, samples]
+  );
+
+  const toggleChecklistItem = (applicantId: string, itemId: string) => {
+    if (myCandidate && applicantId === myCandidate.applicant_id) {
+      toggleCandidateCounterfactual(applicantId, itemId);
+      return;
+    }
+    setSamples((prev) =>
+      prev.map((c) =>
+        c.applicant_id === applicantId
+          ? {
+              ...c,
+              counterfactuals: c.counterfactuals.map((item) =>
+                item.id === itemId ? { ...item, completed: !item.completed } : item
+              ),
+            }
+          : c
+      )
+    );
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -66,10 +96,10 @@ export default function CandidateDashboardPage() {
   }, []);
 
   const activeCandidate = useMemo(
-    () =>
-      candidates.find((c) => c.applicant_id === selectedId) ?? candidates[0],
-    [candidates, selectedId]
+    () => profiles.find((c) => c.applicant_id === selectedId) ?? profiles[0],
+    [profiles, selectedId]
   );
+  const viewingSample = !myCandidate || activeCandidate.applicant_id !== myCandidate.applicant_id;
 
   const filteredMatches = useMemo(() => {
     if (matchFilter === "all") return matches;
@@ -99,9 +129,9 @@ export default function CandidateDashboardPage() {
         {/* Demo profile selector */}
         <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E5E7EB] bg-white p-2">
           <span className="px-2 text-xs font-medium text-[#6B7280]">
-            Preview Profile:
+            Profile:
           </span>
-          {candidates.slice(0, 4).map((c) => (
+          {profiles.slice(0, 5).map((c) => (
             <button
               key={c.applicant_id}
               type="button"
@@ -113,7 +143,10 @@ export default function CandidateDashboardPage() {
                   : "bg-gray-50 text-[#6B7280] hover:text-[#111827]"
               )}
             >
-              {c.full_name.split(" ")[0]} (
+              {myCandidate && c.applicant_id === myCandidate.applicant_id
+                ? "You"
+                : `Sample: ${c.full_name.split(" ")[0]}`}{" "}
+              (
               {c.abstention_flag
                 ? "Abstained"
                 : c.band === "top_band"
@@ -125,6 +158,21 @@ export default function CandidateDashboardPage() {
         </div>
       </div>
 
+      {viewingSample && (
+        <div
+          role="note"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+        >
+          <SimulatedBadge title="Fictional sample candidate bundled with the demo." />
+          <span>
+            You are viewing a fictional sample profile.{" "}
+            {myCandidate
+              ? "Select “You” to see your own results."
+              : "Submit your proof-of-work (Step 3) to see your own results here."}
+          </span>
+        </div>
+      )}
+
       {/* Candidate Band Banner */}
       <Card className="mb-8 p-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
@@ -133,6 +181,9 @@ export default function CandidateDashboardPage() {
               <h2 className="text-lg font-bold text-[#111827]">
                 {activeCandidate.full_name}
               </h2>
+              {!activeCandidate.abstention_flag && (
+                <SimulatedBadge title="Scores come from a placeholder formula until AI grading ships in Phase 1." />
+              )}
               {activeCandidate.abstention_flag ? (
                 <Badge variant="amber">
                   <AlertTriangle className="h-3 w-3" />
@@ -228,7 +279,7 @@ export default function CandidateDashboardPage() {
                     <Checkbox
                       checked={item.completed}
                       onCheckedChange={() => {
-                        toggleCandidateCounterfactual(
+                        toggleChecklistItem(
                           activeCandidate.applicant_id,
                           item.id
                         );
@@ -285,7 +336,10 @@ export default function CandidateDashboardPage() {
                 <Award className="h-5 w-5" />
               </div>
               <div>
-                <CardTitle>Verified Skill Badges</CardTitle>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  Verified Skill Badges
+                  <SimulatedBadge title="Badges are generated from the demo evaluation, not independently verified." />
+                </CardTitle>
                 <CardDescription>
                   Click any badge to preview its QR verifiable certificate.
                 </CardDescription>
@@ -328,8 +382,9 @@ export default function CandidateDashboardPage() {
               <Sparkles className="h-4 w-4" />
               CareerFlow AI Discovery Engine
             </div>
-            <h2 className="mt-1 text-xl font-bold text-[#111827]">
+            <h2 className="mt-1 flex flex-wrap items-center gap-2 text-xl font-bold text-[#111827]">
               Live &amp; Adjacent Job Matches
+              <SimulatedBadge title="Job listings and match scores are sample data." />
             </h2>
             <p className="text-sm text-[#6B7280]">
               Explainable Hybrid Score = 0.50 Semantic + 0.30 Skill + 0.10

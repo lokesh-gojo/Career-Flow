@@ -8,6 +8,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { SimulatedBadge } from "@/components/shared/simulated-badge";
 import { Badge } from "@/components/ui/badge";
 import type { VerifiedBadge } from "@/lib/types";
 
@@ -103,6 +104,7 @@ export function QrCertificateModal({
                 <ShieldCheck className="h-3 w-3" />
                 Blind-Audited
               </Badge>
+              <SimulatedBadge title="The QR pattern and hash are placeholders, not a signed, verifiable credential." />
             </div>
             <p className="text-[#6B7280]">
               <strong className="text-[#111827]">Rubric Criterion:</strong>{" "}
@@ -119,7 +121,7 @@ export function QrCertificateModal({
 
         <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-[#065F46]">
           <QrCode className="h-4 w-4 shrink-0" />
-          Scan QR or verify credential hash against CareerFlow public ledger.
+          Demo credential: the QR code and hash are placeholders and cannot be verified yet.
         </div>
       </DialogContent>
     </Dialog>

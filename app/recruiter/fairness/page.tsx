@@ -29,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SimulatedBadge, DemoDataNotice } from "@/components/shared/simulated-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -176,6 +177,11 @@ export default function FairnessAndScarcityPage() {
         </div>
       </div>
 
+      <DemoDataNotice>
+        Cohort pass rates, impact ratios, the drift scenario, skill scarcity and
+        emerging skills are sample data, not computed from real applicant outcomes.
+      </DemoDataNotice>
+
       {/* Drift Alert Banner */}
       {driftingCohorts.length > 0 ? (
         <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-xs text-[#991B1B]">
@@ -215,7 +221,10 @@ export default function FairnessAndScarcityPage() {
             <div className="flex items-center gap-2">
               <Scale className="h-5 w-5 text-[#1E3A8A]" />
               <div>
-                <CardTitle>Continuous Adverse Impact Monitor</CardTitle>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  Continuous Adverse Impact Monitor
+                  <SimulatedBadge />
+                </CardTitle>
                 <CardDescription>
                   Cohort selection ratio relative to reference group (red
                   dashed line = 0.80 minimum compliance floor).
@@ -323,7 +332,10 @@ export default function FairnessAndScarcityPage() {
             <div className="flex items-center gap-2">
               <Flame className="h-5 w-5 text-[#D90368]" />
               <div>
-                <CardTitle>Market Skill Scarcity Radar</CardTitle>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  Market Skill Scarcity Radar
+                  <SimulatedBadge />
+                </CardTitle>
                 <CardDescription>
                   Live CareerFlow job demand index vs. verified candidate supply
                   across the cohort.

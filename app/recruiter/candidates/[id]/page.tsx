@@ -29,6 +29,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { SimulatedBadge, DemoDataNotice } from "@/components/shared/simulated-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
@@ -76,7 +77,7 @@ export default function CandidateReviewDetailPage() {
       return;
     }
     setLookupDone(false);
-    fetchCandidateById(params.id)
+    fetchCandidateById(params.id, proxyBlind)
       .then((record) => {
         if (!active) return;
         setFetchedCandidate(record);
@@ -89,7 +90,7 @@ export default function CandidateReviewDetailPage() {
     return () => {
       active = false;
     };
-  }, [params?.id, contextCandidate, upsertLocalCandidate]);
+  }, [params?.id, contextCandidate, upsertLocalCandidate, proxyBlind]);
 
   const candidate = contextCandidate ?? fetchedCandidate;
 
@@ -191,6 +192,7 @@ export default function CandidateReviewDetailPage() {
         applicant_id: candidate.applicant_id,
         decision,
         override_note: overrideNote.trim() || undefined,
+        blind: proxyBlind,
       });
       updateCandidateDecision(
         candidate.applicant_id,
@@ -326,6 +328,12 @@ export default function CandidateReviewDetailPage() {
         </div>
       )}
 
+      <DemoDataNotice>
+        The walkthrough video, timestamps, STAR claims, evidence score and integrity
+        signals on this page are generated for the demo — they were not measured
+        from this candidate&apos;s submission. Do not base hiring decisions on them.
+      </DemoDataNotice>
+
       {/* Split-Screen Video Player + 60-Second Cited STAR Brief */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-4 lg:col-span-5">
@@ -376,7 +384,10 @@ export default function CandidateReviewDetailPage() {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <CardTitle>60-Second Cited Recruiter Brief</CardTitle>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  60-Second Cited Recruiter Brief
+                  <SimulatedBadge />
+                </CardTitle>
                 <CardDescription>
                   Click any magenta timestamp pill to jump directly to that
                   walkthrough moment.
@@ -499,7 +510,10 @@ export default function CandidateReviewDetailPage() {
         {/* Trust & Integrity Risk Panel */}
         <Card className="lg:col-span-5">
           <CardHeader>
-            <CardTitle>Trust &amp; Integrity Risk Panel</CardTitle>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              Trust &amp; Integrity Risk Panel
+              <SimulatedBadge title="Code similarity and speech-vs-screen results are placeholders; no plagiarism or authenticity check ran." />
+            </CardTitle>
             <CardDescription>
               AST similarity (`pgvector`) and speech-vs-screen alignment.
             </CardDescription>

@@ -6,12 +6,14 @@ import { usePathname } from "next/navigation";
 import {
   Briefcase,
   GraduationCap,
+  LogOut,
   Menu,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
 import { usePortal } from "./portal-provider";
+import { recruiterLogout } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const CANDIDATE_LINKS = [
@@ -32,6 +34,13 @@ const RECRUITER_LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   const { role, setRole } = usePortal();
+  const showSignOut =
+    Boolean(pathname?.startsWith("/recruiter")) && pathname !== "/recruiter/login";
+
+  const signOut = async () => {
+    await recruiterLogout().catch(() => undefined);
+    window.location.assign("/recruiter/login");
+  };
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navLinks = role === "recruiter" ? RECRUITER_LINKS : CANDIDATE_LINKS;
@@ -122,6 +131,18 @@ export function Navbar() {
               Recruiter / LMS
             </button>
           </div>
+
+          {showSignOut && (
+            <button
+              type="button"
+              onClick={signOut}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-2.5 py-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] cursor-pointer"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Sign out</span>
+              <span className="sr-only sm:hidden">Sign out</span>
+            </button>
+          )}
 
           <span
             title="Zero emotion/eye-contact scoring enforced"
