@@ -4,9 +4,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   Loader2,
+  Plus,
   Scale,
   Sparkles,
+  Trash2,
   Wand2,
 } from "lucide-react";
 import {
@@ -172,6 +175,62 @@ export default function FairRubricBuilderPage() {
     });
   };
 
+  const addCriterion = () => {
+    const newItem: RubricCriterion = {
+      id: `rub-${Date.now().toString(36)}`,
+      name: "New Observable Competency",
+      category: "Must-Have",
+      weight: 0,
+      description:
+        "Specify verifiable repository, SQL, test, or walkthrough evidence.",
+      evidence_target: "Terminal or code walkthrough artifact",
+    };
+    const next = [...criteria, newItem];
+    setCriteria(next);
+    persistDraft(jdText, next, warnings);
+  };
+
+  const removeCriterion = (id: string) => {
+    if (criteria.length <= 1) return;
+    const next = criteria.filter((c) => c.id !== id);
+    setCriteria(next);
+    persistDraft(jdText, next, warnings);
+  };
+
+  const exportRubricJson = () => {
+    const payload = {
+      rubric_version: "1.0",
+      scale_min: 0,
+      scale_max: 5,
+      total_weight: totalWeight,
+      criteria,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "careerflow-fair-rubric.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    toast({
+      title: "Fair Rubric JSON exported",
+      description: `${criteria.length} criteria exported (0–5 scale contract).`,
+      variant: "success",
+    });
+  };
+
+  const mustHaveWeight = useMemo(
+    () =>
+      criteria
+        .filter((c) => c.category === "Must-Have")
+        .reduce((sum, c) => sum + c.weight, 0),
+    [criteria]
+  );
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-8">
@@ -258,6 +317,7 @@ export default function FairRubricBuilderPage() {
                 <div className="flex items-center gap-2">
                   <Badge
                     variant={totalWeight === 100 ? "emerald" : "amber"}
+                    className="tabular-nums-data"
                   >
                     Total: {totalWeight}%
                   </Badge>
@@ -271,18 +331,61 @@ export default function FairRubricBuilderPage() {
                       Normalize to 100%
                     </Button>
                   )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={addCriterion}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="indigo"
+                    onClick={exportRubricJson}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export JSON
+                  </Button>
                 </div>
               </div>
+              {totalWeight > 0 && (
+                <div className="mt-3 space-y-1.5">
+                  <div className="flex justify-between text-[11px] font-medium text-[#64748B]">
+                    <span className="tabular-nums-data">
+                      Must-Have share: {Math.round((mustHaveWeight / totalWeight) * 100)}%
+                    </span>
+                    <span className="tabular-nums-data">
+                      Nice-to-Have share:{" "}
+                      {Math.round(((totalWeight - mustHaveWeight) / totalWeight) * 100)}%
+                    </span>
+                  </div>
+                  <div className="flex h-2 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
+                    <div
+                      className="h-full bg-[#1E3A8A] transition-all"
+                      style={{ width: `${(mustHaveWeight / totalWeight) * 100}%` }}
+                    />
+                    <div
+                      className="h-full bg-[#94A3B8] transition-all"
+                      style={{
+                        width: `${((totalWeight - mustHaveWeight) / totalWeight) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="space-y-4">
               {criteria.map((c) => (
                 <div
                   key={c.id}
-                  className="rounded-xl border border-[#E5E7EB] bg-white p-4"
+                  className="rounded-xl border border-[#E2E8F0] bg-white p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-[#111827]">
+                      <span className="text-sm font-semibold text-[#0F172A]">
                         {c.name}
                       </span>
                       <button
@@ -299,9 +402,21 @@ export default function FairRubricBuilderPage() {
                         </Badge>
                       </button>
                     </div>
-                    <span className="font-mono text-sm font-bold text-[#1E3A8A]">
-                      {c.weight}%
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="tabular-nums-data font-mono text-sm font-bold text-[#1E3A8A]">
+                        {c.weight}%
+                      </span>
+                      {criteria.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeCriterion(c.id)}
+                          aria-label={`Remove ${c.name}`}
+                          className="rounded-lg p-1 text-[#64748B] hover:bg-red-50 hover:text-[#DC2626] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <p className="mt-1.5 text-xs text-[#6B7280]">

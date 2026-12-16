@@ -3,6 +3,7 @@ import { getDb } from "@/lib/server/db";
 import { HttpError, handle, jsonOk } from "@/lib/server/http";
 import { isBlindRequest, redactCandidate } from "@/lib/server/redact";
 import { getCandidateById, getPortalProgress } from "@/lib/server/repositories";
+import { syncCandidateToSupabase } from "@/lib/server/supabase";
 
 export const runtime = "nodejs";
 
@@ -40,6 +41,9 @@ export async function PATCH(
       .run(JSON.stringify(updated), id);
 
     const fresh = getCandidateById(id);
+    if (fresh) {
+      await syncCandidateToSupabase(fresh);
+    }
     const blind = isBlindRequest(request) && isRecruiter(request);
     return jsonOk({ ok: true, candidate: fresh && blind ? redactCandidate(fresh) : fresh });
   });

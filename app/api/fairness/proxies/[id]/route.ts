@@ -1,6 +1,7 @@
 import { getDb } from "@/lib/server/db";
 import { requireRecruiter } from "@/lib/server/auth";
 import { HttpError, handle, jsonOk } from "@/lib/server/http";
+import { syncProxyToSupabase } from "@/lib/server/supabase";
 
 export const runtime = "nodejs";
 
@@ -34,9 +35,12 @@ export async function PATCH(
       id
     );
 
-    return jsonOk({
+    const updatedProxy = {
       ...row,
       excluded: Boolean(nextExcluded),
-    });
+    };
+    await syncProxyToSupabase(updatedProxy);
+
+    return jsonOk(updatedProxy);
   });
 }

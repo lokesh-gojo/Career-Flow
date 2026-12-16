@@ -4,6 +4,7 @@ import {
   isDecided,
   mergeCandidateUpdate,
 } from "@/lib/server/evaluation";
+import { verifyGitHubRepository } from "@/lib/server/github";
 import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
 import {
   getCandidateById,
@@ -11,6 +12,7 @@ import {
   savePortalProgress,
   upsertCandidate,
 } from "@/lib/server/repositories";
+import { syncCandidateToSupabase } from "@/lib/server/supabase";
 import { SubmissionSchema } from "@/lib/server/schemas";
 import type { CandidatePortalProgress } from "@/lib/types";
 import { isValidGitHubRepoUrl, isValidOptionalUrl } from "@/lib/utils";
@@ -64,16 +66,21 @@ export async function POST(request: Request) {
       },
     };
 
-    const candidate = mergeCandidateUpdate(existing, buildCandidateRecordFromProgress(next, existing));
+    const ghCheck = await verifyGitHubRepository(githubUrl);
+    const rebuilt = buildCandidateRecordFromProgress(next, existing, ghCheck);
+
+    const candidate = mergeCandidateUpdate(existing, rebuilt);
     next.applicant_id = candidate.applicant_id;
     upsertCandidate(candidate);
     savePortalProgress(session.id, next);
+    await syncCandidateToSupabase(candidate);
 
     return withSessionCookie(
       jsonOk({
         ok: true,
         progress: next,
         candidate,
+        github_verification: ghCheck,
         checks: [
           { id: 1, name: "Privacy Shield (PII & bystander redaction)", status: "simulated" },
           { id: 2, name: "Plagiarism & Code Clone Check", status: "simulated" },

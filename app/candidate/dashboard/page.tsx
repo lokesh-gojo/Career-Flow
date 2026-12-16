@@ -11,8 +11,10 @@ import {
   Clock,
   ExternalLink,
   QrCode,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
   TrendingUp,
 } from "lucide-react";
 import {
@@ -29,14 +31,23 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QrCertificateModal } from "@/components/candidate/qr-certificate-modal";
 import { usePortal } from "@/components/shared/portal-provider";
-import { fetchCareerFlowMatches } from "@/lib/api";
+import {
+  fetchCareerFlowMatches,
+  syncLiveCareerFlowMatches,
+} from "@/lib/api";
 import { SimulatedBadge } from "@/components/shared/simulated-badge";
 import { INITIAL_CANDIDATES } from "@/lib/mock-data";
 import type { CandidateRecord, CareerFlowJobMatch, VerifiedBadge } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export default function CandidateDashboardPage() {
-  const { myCandidate, toggleCandidateCounterfactual, toast } = usePortal();
+  const {
+    progress,
+    myCandidate,
+    resetDemoProgress,
+    toggleCandidateCounterfactual,
+    toast,
+  } = usePortal();
   // Fictional sample profiles bundled with the app, for previewing the hub
   // before (or alongside) your own results. Never other applicants' data.
   const [samples, setSamples] = useState<CandidateRecord[]>(() =>
@@ -47,6 +58,7 @@ export default function CandidateDashboardPage() {
   );
   const [matches, setMatches] = useState<CareerFlowJobMatch[]>([]);
   const [loadingMatches, setLoadingMatches] = useState(true);
+  const [syncingJobs, setSyncingJobs] = useState(false);
   const [matchFilter, setMatchFilter] = useState<
     "all" | "Direct Fit" | "Adjacent Opportunity"
   >("all");
@@ -206,12 +218,32 @@ export default function CandidateDashboardPage() {
                 : activeCandidate.star_brief.personal_action.summary}
             </p>
           </div>
-          <Button asChild variant="outline" className="shrink-0">
-            <Link href="/submit">
-              Update Proof-of-Work
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Button asChild variant="outline">
+              <Link href="/submit">
+                Update Proof-of-Work
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            {myCandidate && !viewingSample && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  resetDemoProgress();
+                  toast({
+                    title: "Application & data deleted",
+                    description:
+                      "Your DPDP Act 2023 deletion request removed your progress and submission record.",
+                    variant: "info",
+                  });
+                }}
+              >
+                <Trash2 className="h-4 w-4 text-[#DC2626]" />
+                Withdraw &amp; Delete Data
+              </Button>
+            )}
+          </div>
         </div>
       </Card>
 
@@ -392,22 +424,61 @@ export default function CandidateDashboardPage() {
             </p>
           </div>
 
-          <Tabs
-            value={matchFilter}
-            onValueChange={(v) =>
-              setMatchFilter(
-                v as "all" | "Direct Fit" | "Adjacent Opportunity"
-              )
-            }
-          >
-            <TabsList>
-              <TabsTrigger value="all">All Matches ({matches.length})</TabsTrigger>
-              <TabsTrigger value="Direct Fit">Direct Fit</TabsTrigger>
-              <TabsTrigger value="Adjacent Opportunity">
-                Adjacent Roles
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Tabs
+              value={matchFilter}
+              onValueChange={(v) =>
+                setMatchFilter(
+                  v as "all" | "Direct Fit" | "Adjacent Opportunity"
+                )
+              }
+            >
+              <TabsList>
+                <TabsTrigger value="all">All Matches ({matches.length})</TabsTrigger>
+                <TabsTrigger value="Direct Fit">Direct Fit</TabsTrigger>
+                <TabsTrigger value="Adjacent Opportunity">
+                  Adjacent Roles
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={syncingJobs}
+              onClick={async () => {
+                setSyncingJobs(true);
+                try {
+                  const skills = Array.from(
+                    new Set([
+                      ...(progress.applicant_profile.extracted_skills ?? []),
+                      ...activeCandidate.verified_badges.map((b) => b.skill),
+                    ])
+                  );
+                  const res = await syncLiveCareerFlowMatches(skills);
+                  setMatches(res.matches);
+                  toast({
+                    title: `Synced ${res.synced} live roles`,
+                    description: `Remotive: ${res.sources.remotive ?? 0} • Arbeitnow: ${res.sources.arbeitnow ?? 0} (deduplicated & scored).`,
+                    variant: "success",
+                  });
+                } catch (err) {
+                  toast({
+                    title: "Live job sync failed",
+                    description:
+                      err instanceof Error ? err.message : "Could not reach public job feeds.",
+                    variant: "error",
+                  });
+                } finally {
+                  setSyncingJobs(false);
+                }
+              }}
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", syncingJobs && "animate-spin")} />
+              {syncingJobs ? "Syncing..." : "Sync Live Jobs"}
+            </Button>
+          </div>
         </div>
 
         {loadingMatches ? (

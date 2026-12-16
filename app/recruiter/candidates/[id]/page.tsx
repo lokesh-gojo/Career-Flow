@@ -2,11 +2,13 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   EyeOff,
   FileCode2,
@@ -52,6 +54,7 @@ import { cn } from "@/lib/utils";
 
 export default function CandidateReviewDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const {
     candidates,
     hydrated,
@@ -94,6 +97,21 @@ export default function CandidateReviewDetailPage() {
 
   const candidate = contextCandidate ?? fetchedCandidate;
 
+  const { currentIndex, prevCandidate, nextCandidate } = useMemo(() => {
+    if (!candidate || candidates.length === 0) {
+      return { currentIndex: -1, prevCandidate: null, nextCandidate: null };
+    }
+    const idx = candidates.findIndex(
+      (c) => c.applicant_id === candidate.applicant_id
+    );
+    return {
+      currentIndex: idx,
+      prevCandidate: idx > 0 ? candidates[idx - 1] : null,
+      nextCandidate:
+        idx >= 0 && idx < candidates.length - 1 ? candidates[idx + 1] : null,
+    };
+  }, [candidates, candidate]);
+
   const [activeClaimId, setActiveClaimId] = useState<string | null>(null);
   const [seekSec, setSeekSec] = useState<number | null>(null);
   const [seekTrigger, setSeekTrigger] = useState(0);
@@ -107,6 +125,20 @@ export default function CandidateReviewDetailPage() {
     setOverrideNote(candidate?.override_note || "");
     setOverrideError("");
   }, [candidate?.applicant_id, candidate?.override_note]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "ArrowLeft" && prevCandidate) {
+        router.push(`/recruiter/candidates/${prevCandidate.applicant_id}`);
+      } else if (e.key === "ArrowRight" && nextCandidate) {
+        router.push(`/recruiter/candidates/${nextCandidate.applicant_id}`);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [prevCandidate, nextCandidate, router]);
 
   if (!candidate && (!hydrated || !lookupDone)) {
     return (
@@ -295,10 +327,64 @@ export default function CandidateReviewDetailPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          {currentIndex >= 0 && (
+            <div className="inline-flex items-center gap-1 rounded-xl border border-[#E2E8F0] bg-white px-2 py-1 shadow-2xs">
+              <Button
+                asChild={Boolean(prevCandidate)}
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={!prevCandidate}
+                className="h-7 px-2 text-xs"
+              >
+                {prevCandidate ? (
+                  <Link
+                    href={`/recruiter/candidates/${prevCandidate.applicant_id}`}
+                    aria-label="Previous candidate"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </Link>
+                ) : (
+                  <span>
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    Prev
+                  </span>
+                )}
+              </Button>
+              <span className="tabular-nums-data px-1.5 font-mono text-[11px] font-semibold text-[#64748B]">
+                {currentIndex + 1}/{candidates.length}
+              </span>
+              <Button
+                asChild={Boolean(nextCandidate)}
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={!nextCandidate}
+                className="h-7 px-2 text-xs"
+              >
+                {nextCandidate ? (
+                  <Link
+                    href={`/recruiter/candidates/${nextCandidate.applicant_id}`}
+                    aria-label="Next candidate"
+                  >
+                    Next
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </Link>
+                ) : (
+                  <span>
+                    Next
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                )}
+              </Button>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2">
             <EyeOff className="h-4 w-4 text-[#1E3A8A]" />
-            <span className="text-xs font-medium text-[#111827]">
+            <span className="text-xs font-medium text-[#0F172A]">
               Proxy-Blind
             </span>
             <Switch checked={proxyBlind} onCheckedChange={setProxyBlind} />
@@ -310,6 +396,16 @@ export default function CandidateReviewDetailPage() {
               <ExternalLink className="h-3 w-3" />
             </a>
           </Button>
+          {candidate.commit_sha && (
+            <Badge variant="emerald" className="font-mono text-[11px]">
+              SHA: {candidate.commit_sha.slice(0, 7)}
+            </Badge>
+          )}
+          {candidate.github_verified === false && (
+            <Badge variant="rose" className="text-[11px]">
+              GitHub 404 (Unreachable)
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -393,10 +489,23 @@ export default function CandidateReviewDetailPage() {
                   walkthrough moment.
                 </CardDescription>
               </div>
-              <Badge variant="default">
-                &quot;I&quot; {candidate.star_brief.personal_action.i_ratio}% /
-                &quot;we&quot; {candidate.star_brief.personal_action.we_ratio}%
-              </Badge>
+              <div className="flex flex-col items-end gap-1.5">
+                <Badge variant="default" className="tabular-nums-data">
+                  &quot;I&quot; {candidate.star_brief.personal_action.i_ratio}% /
+                  &quot;we&quot; {candidate.star_brief.personal_action.we_ratio}%
+                </Badge>
+                <div
+                  className="flex h-1.5 w-32 overflow-hidden rounded-full bg-gray-200"
+                  title="Individual ownership ratio"
+                >
+                  <div
+                    className="h-full bg-[#D90368]"
+                    style={{
+                      width: `${candidate.star_brief.personal_action.i_ratio}%`,
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -574,18 +683,100 @@ export default function CandidateReviewDetailPage() {
         </Card>
       </div>
 
-      {/* Recruiter Decision & Override Bar */}
-      <Card className="mt-6 border-[#1E3A8A]/25 p-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="flex-1 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
-              <ShieldCheck className="h-4 w-4" />
-              Recruiter Decision &amp; Human Oversight Override
+      {/* 8-Dimension Engineering Scorecard (ArcEval Benchmark) */}
+      {candidate.dimension_scores && candidate.dimension_scores.length > 0 && (
+        <Card className="mt-6">
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex flex-wrap items-center gap-2">
+                  8-Dimension Engineering Scorecard (0–10)
+                  <SimulatedBadge title="Derived from placeholder evidence score until live sandbox/LLM grading runs." />
+                </CardTitle>
+                <CardDescription>
+                  Benchmark dimensions across decomposition, first principles, debugging, and communication clarity.
+                </CardDescription>
+              </div>
+              <Badge variant="indigo">ArcEval Benchmark View</Badge>
             </div>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {candidate.dimension_scores.map((dim) => (
+                <div
+                  key={dim.dimension}
+                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#0F172A]">
+                      {dim.dimension}
+                    </span>
+                    <span className="tabular-nums-data font-mono text-xs font-bold text-[#1E3A8A]">
+                      {dim.score !== null ? `${dim.score.toFixed(1)}/10` : "Abstained"}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                    <div
+                      className={cn(
+                        "h-full rounded-full transition-all",
+                        dim.score === null
+                          ? "bg-amber-400"
+                          : dim.score >= 7.5
+                          ? "bg-[#059669]"
+                          : dim.score >= 6
+                          ? "bg-[#1E3A8A]"
+                          : "bg-[#D97706]"
+                      )}
+                      style={{
+                        width: `${dim.score !== null ? Math.min(100, dim.score * 10) : 20}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="mt-2 text-[11px] leading-snug text-[#64748B]">
+                    {dim.note}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Recruiter Decision & Override Bar */}
+      <Card className="mt-6 border-[#1E3A8A]/25 bg-white p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex-1 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
+                <ShieldCheck className="h-4 w-4" />
+                Recruiter Decision &amp; Human Oversight Override
+              </div>
+              <span className="font-mono text-[11px] text-[#64748B]">
+                Current: {candidate.recruiter_decision}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                "Verified personal code ownership in Step 4 audio.",
+                "Need live SQL EXPLAIN ANALYZE clip before shortlist.",
+                "High similarity / speech-screen mismatch confirmed.",
+              ].map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => setOverrideNote(preset)}
+                  className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-medium text-[#475569] transition hover:border-[#1E3A8A]/40 hover:text-[#1E3A8A] cursor-pointer"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+
             <Textarea
               value={overrideNote}
               onChange={(e) => setOverrideNote(e.target.value)}
-              placeholder="Document review notes (mandatory if overriding the AI evidence band)..."
+              placeholder="Document review notes (mandatory 10+ chars if overriding the AI evidence band)..."
               className="min-h-[76px]"
             />
             {overrideError && (

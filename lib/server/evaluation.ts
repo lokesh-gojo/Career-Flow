@@ -9,7 +9,8 @@ import type {
   RubricCriterion,
 } from "@/lib/types";
 import crypto from "node:crypto";
-import { candidateExists, listAdaptiveQuestions } from "./repositories";
+import starterTasks from "@/docs/starter-tasks.json";
+import { candidateExists, deriveDimensionScores, listAdaptiveQuestions } from "./repositories";
 import type { ProgressPatch } from "./schemas";
 
 import {
@@ -189,15 +190,68 @@ export function analyzeJdForFairRubric(jdText: string): {
     });
   }
 
+  // Domain-aware criterion selection from starter task templates or JD keywords
+  const lower = jdText.toLowerCase();
+  let criteria: RubricCriterion[] = DEFAULT_RUBRIC_CRITERIA.map((item) => ({ ...item }));
+
+  if (/\b(data analyst|analytics|funnel|four-fifths|adverse impact|pandas|cohort|bi)\b/i.test(lower)) {
+    const tpl = starterTasks.find((t) => t.slug === "data-analyst-funnel-fairness-audit");
+    if (tpl) criteria = tpl.rubric_json.criteria.map((item) => ({ ...item })) as RubricCriterion[];
+  } else if (/\b(rag|llm|python|fastapi|embeddings?|pgvector|abstention|ml|ai intern)\b/i.test(lower) && !/\b(next\.?js|tailwind|react|ledger)\b/i.test(lower)) {
+    const tpl = starterTasks.find((t) => t.slug === "python-ai-intern-grounded-rag-evaluator");
+    if (tpl) criteria = tpl.rubric_json.criteria.map((item) => ({ ...item })) as RubricCriterion[];
+  } else if (/\b(ios|swift|swiftui|mobile|android|kotlin)\b/i.test(lower)) {
+    criteria = [
+      {
+        id: "mob-1",
+        name: "Native Architecture & Offline State",
+        category: "Must-Have",
+        weight: 35,
+        description: "Clean MVVM/state separation with deterministic offline persistence and error recovery.",
+        evidence_target: "State model walkthrough + offline retry demo",
+      },
+      {
+        id: "mob-2",
+        name: "UI Responsiveness & Accessibility",
+        category: "Must-Have",
+        weight: 30,
+        description: "VoiceOver/TalkBack labels, Dynamic Type support, and zero main-thread UI stalls.",
+        evidence_target: "Simulator accessibility audit + smooth scroll demo",
+      },
+      {
+        id: "mob-3",
+        name: "API Integration & Memory Safety",
+        category: "Must-Have",
+        weight: 20,
+        description: "Typed network layer with cancellation handling and zero retain cycles.",
+        evidence_target: "Network error demo + memory/instrument check",
+      },
+      {
+        id: "mob-4",
+        name: "Automated UI & Unit Tests",
+        category: "Nice-to-Have",
+        weight: 15,
+        description: "Deterministic XCTest/unit tests covering state transitions.",
+        evidence_target: "Passing test suite run in IDE/terminal",
+      },
+    ];
+  }
+
   return {
-    criteria: DEFAULT_RUBRIC_CRITERIA.map((item) => ({ ...item })),
+    criteria,
     warnings,
   };
 }
 
 export function buildCandidateRecordFromProgress(
   progress: CandidatePortalProgress,
-  existing?: CandidateRecord | null
+  existing?: CandidateRecord | null,
+  githubCheck?: {
+    checked?: boolean;
+    exists?: boolean | null;
+    commit_sha?: string;
+    note?: string;
+  }
 ): CandidateRecord {
   const applicantId =
     progress.applicant_id ||
@@ -218,14 +272,23 @@ export function buildCandidateRecordFromProgress(
   const answeredCount = answeredEntries.length;
   const step4Complete =
     questions.length > 0 && answeredCount === questions.length;
+  const repoUnverified = githubCheck?.checked === true && githubCheck.exists === false;
 
   const baseScore = 72 + (hasLiveDemo ? 6 : 0) + answeredCount * 4;
   const evidenceScore = Math.min(96, baseScore);
+  const abstained = !step4Complete || repoUnverified;
   const band: CandidateRecord["band"] =
-    step4Complete && evidenceScore >= 80 ? "top_band" : "human_review";
+    !abstained && evidenceScore >= 80 ? "top_band" : "human_review";
 
   const nowIso = new Date().toISOString();
   const dateOnly = nowIso.slice(0, 10);
+  const consistency: CandidateRecord["risk_signals"]["speech_screen_consistency"] =
+    repoUnverified ? "Flagged for Review" : "Consistent";
+  const abstentionReason = repoUnverified
+    ? `${githubCheck?.note || "GitHub repository returned 404 (not found or private)."} Routed to human review until a public commit is accessible.`
+    : !step4Complete
+    ? `Awaiting substantive answers to all ${questions.length} Step 4 follow-up questions (text ≥ ${MIN_TEXT_ANSWER_CHARS} characters or recordings ≥ ${MIN_RECORDED_ANSWER_SEC} s). Insufficient evidence is routed to human review, not scored.`
+    : undefined;
 
   return {
     applicant_id: applicantId,
@@ -239,16 +302,17 @@ export function buildCandidateRecordFromProgress(
       submission.github_url ||
       profile.github_url ||
       "https://github.com/careerflow-ai/ledger-reconcile-starter",
+    commit_sha: githubCheck?.commit_sha ?? existing?.commit_sha,
+    github_verified:
+      githubCheck?.checked ? githubCheck.exists ?? null : existing?.github_verified,
     live_demo_url: submission.live_demo_url || undefined,
     video_url: "/demo-walkthrough",
     video_duration_sec: 554,
     submitted_at: existing?.submitted_at || nowIso,
     band,
-    abstention_flag: !step4Complete,
-    abstention_reason: step4Complete
-      ? undefined
-      : `Awaiting substantive answers to all ${questions.length} Step 4 follow-up questions (text ≥ ${MIN_TEXT_ANSWER_CHARS} characters or recordings ≥ ${MIN_RECORDED_ANSWER_SEC} s). Insufficient evidence is routed to human review, not scored.`,
-    evidence_score: step4Complete ? evidenceScore : null,
+    abstention_flag: abstained,
+    abstention_reason: abstentionReason,
+    evidence_score: abstained ? null : evidenceScore,
     personal_action_signal: {
       i_count: 18 + answeredCount * 3,
       we_count: 4,
@@ -261,10 +325,12 @@ export function buildCandidateRecordFromProgress(
       code_similarity_pct: 5.4,
       pgvector_nearest_repo:
         "careerflow-ai/ledger-reconcile-starter (boilerplate only)",
-      speech_screen_consistency: "Consistent",
-      authenticity_notes: `Verified GitHub submission (${submission.github_url}) and ${submission.video_filename || "walkthrough clip"}.`,
+      speech_screen_consistency: consistency,
+      authenticity_notes: `${githubCheck?.note ? `${githubCheck.note} ` : ""}Verified submission link (${submission.github_url}) and ${submission.video_filename || "walkthrough clip"}.`,
     },
-    stage_status: step4Complete
+    stage_status: repoUnverified
+      ? "Flagged • Public Repo Unverified (404)"
+      : step4Complete
       ? "Step 4 Complete • Ready for Review"
       : "Step 3 Verified • Step 4 Pending",
     recruiter_decision: existing?.recruiter_decision || "pending",
@@ -398,6 +464,15 @@ export function buildCandidateRecordFromProgress(
         rubric_criterion: "Transactional Integrity & Idempotency",
       },
     ],
+    dimension_scores: deriveDimensionScores(
+      band,
+      abstained,
+      abstained ? null : evidenceScore,
+      18 + answeredCount * 3,
+      4,
+      5.4,
+      consistency
+    ),
   };
 }
 

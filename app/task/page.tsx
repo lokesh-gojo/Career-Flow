@@ -26,24 +26,56 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CandidateMiniStepper } from "@/components/candidate/process-stepper";
 import { CountdownBadge } from "@/components/shared/countdown-badge";
 import { usePortal } from "@/components/shared/portal-provider";
-import { fetchTaskBrief } from "@/lib/api";
+import {
+  fetchAllTaskBriefs,
+  fetchTaskBrief,
+  lookupEscoSkillApi,
+} from "@/lib/api";
 import type { TaskBrief } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 export default function TaskPage() {
   const router = useRouter();
-  const { updateProgress, toast } = usePortal();
+  const { progress, updateProgress, toast } = usePortal();
+  const [tasks, setTasks] = useState<TaskBrief[]>([]);
+  const [selectedTrack, setSelectedTrack] = useState<string>(
+    progress.applicant_profile.role_track || "Full-Stack AI"
+  );
   const [task, setTask] = useState<TaskBrief | null>(null);
   const [copied, setCopied] = useState(false);
+  const [escoLookup, setEscoLookup] = useState<{
+    skill: string;
+    uri: string;
+    source: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (progress.applicant_profile.role_track) {
+      setSelectedTrack(progress.applicant_profile.role_track);
+    }
+  }, [progress.applicant_profile.role_track]);
 
   useEffect(() => {
     let mounted = true;
-    fetchTaskBrief().then((data) => {
+    fetchAllTaskBriefs()
+      .then((all) => {
+        if (mounted) setTasks(all);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchTaskBrief(selectedTrack).then((data) => {
       if (mounted) setTask(data);
     });
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [selectedTrack]);
 
   const copyRepo = async () => {
     if (!task) return;
@@ -92,7 +124,10 @@ export default function TaskPage() {
         <div className="space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <Badge variant="default">Step 2 of 4 • Practical Build</Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="default">Step 2 of 4 • Practical Build</Badge>
+                <Badge variant="indigo">{task.track}</Badge>
+              </div>
               <h1 className="mt-2 text-2xl font-bold text-[#111827] sm:text-3xl">
                 {task.title}
               </h1>
@@ -103,6 +138,29 @@ export default function TaskPage() {
             </div>
             <CountdownBadge deadlineIso={task.deadline_iso} />
           </div>
+
+          {tasks.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-2.5">
+              <span className="px-2 text-xs font-semibold text-[#64748B]">
+                Task Template Track:
+              </span>
+              {tasks.map((t) => (
+                <button
+                  key={t.track}
+                  type="button"
+                  onClick={() => setSelectedTrack(t.track)}
+                  className={cn(
+                    "rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
+                    task.track === t.track
+                      ? "bg-[#D90368] text-white"
+                      : "bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]"
+                  )}
+                >
+                  {t.track}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Assignment Brief + Starter Repo */}
           <Card>
@@ -132,6 +190,55 @@ export default function TaskPage() {
                   </Badge>
                 ))}
               </div>
+
+              {task.esco_skills && task.esco_skills.length > 0 && (
+                <div className="rounded-xl border border-blue-100 bg-blue-50/40 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1E3A8A]">
+                      ESCO Normalized Skills (Click to Verify Live EU ESCO URI)
+                    </p>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {task.esco_skills.map((skill) => (
+                      <button
+                        key={skill}
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            const res = await lookupEscoSkillApi(skill);
+                            const first = res.results[0];
+                            setEscoLookup({
+                              skill,
+                              uri: first?.uri || "No live URI returned (offline fallback)",
+                              source: res.source,
+                            });
+                          } catch {
+                            setEscoLookup({
+                              skill,
+                              uri: "Lookup unavailable",
+                              source: "error",
+                            });
+                          }
+                        }}
+                        className="cursor-pointer"
+                      >
+                        <Badge variant="indigo" className="hover:bg-blue-100">
+                          {skill}
+                        </Badge>
+                      </button>
+                    ))}
+                  </div>
+                  {escoLookup && (
+                    <div className="mt-2.5 rounded-lg border border-blue-200 bg-white px-3 py-2 text-[11px] text-[#0F172A]">
+                      <span className="font-semibold">{escoLookup.skill}:</span>{" "}
+                      <span className="font-mono text-[#1E3A8A] break-all">
+                        {escoLookup.uri}
+                      </span>{" "}
+                      <span className="text-[#64748B]">({escoLookup.source})</span>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Starter Repo Box */}
               <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-gray-50 p-4 sm:flex-row sm:items-center">

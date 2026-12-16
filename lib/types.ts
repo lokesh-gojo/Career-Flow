@@ -94,8 +94,15 @@ export interface CareerFlowJobMatch {
   matched_skills: string[];
   missing_skills: string[];
   verification_status: "Verified Official" | "Retrieved";
+  source_provider?: string;
   source_url: string;
   last_verified: string;
+}
+
+export interface DimensionScore {
+  dimension: string;
+  score: number | null;
+  note: string;
 }
 
 export interface CandidateRecord {
@@ -107,6 +114,8 @@ export interface CandidateRecord {
   resume_gap_note: string | null;
   role_track: string;
   github_url: string;
+  commit_sha?: string;
+  github_verified?: boolean | null;
   live_demo_url?: string;
   video_url: string;
   video_duration_sec: number;
@@ -132,6 +141,7 @@ export interface CandidateRecord {
   probing_qa: ProbingQA[];
   counterfactuals: CounterfactualItem[];
   verified_badges: VerifiedBadge[];
+  dimension_scores?: DimensionScore[];
 }
 
 export interface RubricCriterion {
@@ -185,6 +195,7 @@ export interface EmergingSkillCluster {
 }
 
 export interface TaskBrief {
+  slug?: string;
   title: string;
   track: string;
   mode: string;
@@ -196,6 +207,7 @@ export interface TaskBrief {
   tech_stack: string[];
   deliverables: string[];
   rubric: RubricCriterion[];
+  esco_skills?: string[];
 }
 
 export interface AdaptiveQuestion {

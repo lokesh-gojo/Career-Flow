@@ -1,23 +1,101 @@
 @import "tailwindcss";
 
 :root {
-  --cf-bg: #fafafb;
+  /* Surface & Border Hierarchy */
+  --cf-bg: #f8fafc;
   --cf-surface: #ffffff;
-  --cf-border: #e5e7eb;
-  --cf-text: #111827;
-  --cf-muted: #6b7280;
+  --cf-surface-subtle: #f1f5f9;
+  --cf-border: #e2e8f0;
+  --cf-border-strong: #cbd5e1;
+
+  /* Ink & Contrast Scale (WCAG AA+) */
+  --cf-text: #0f172a;
+  --cf-text-secondary: #334155;
+  --cf-muted: #64748b;
+
+  /* Persona & Semantic Accents */
   --cf-magenta: #d90368;
   --cf-blush: #fce7f3;
   --cf-indigo: #1e3a8a;
+  --cf-indigo-bright: #1d4ed8;
   --cf-emerald: #059669;
   --cf-amber: #d97706;
   --cf-rose: #dc2626;
-  --cf-footer: #0f1115;
+  --cf-footer: #0f172a;
+
+  /* Typography */
+  --cf-font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --cf-font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --cf-font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Elevation */
+  --cf-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --cf-shadow-elevated: 0 12px 32px -6px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
+}
+
+@theme inline {
+  --font-sans: var(--cf-font-sans);
+  --font-mono: var(--cf-font-mono);
 }
 
 body {
   background-color: var(--cf-bg);
   color: var(--cf-text);
-  font-family: var(--font-inter), var(--font-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--cf-font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--cf-font-display);
+  letter-spacing: -0.02em;
+}
+
+code, pre, .font-mono {
+  font-family: var(--cf-font-mono);
+}
+
+.tabular-nums-data {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Depth & Spatial UI Utilities */
+.perspective-stage {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.ambient-grid {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.22) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+.glass-panel {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow {
+    animation: none;
+  }
 }

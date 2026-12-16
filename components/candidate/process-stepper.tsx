@@ -37,8 +37,16 @@ export function CandidateMiniStepper({ activeStep }: { activeStep: 1 | 2 | 3 | 4
     { num: 4, title: "Video Interview", href: "/interview", status: s4 },
   ] as const;
 
+  const completedSteps = [s1, s2, s3, s4].filter((s) => s === "completed").length;
+
   return (
-    <div className="mb-8 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-xs">
+    <div className="mb-8 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 shadow-xs">
+      <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-[#64748B]">
+        <span>Candidate Proof-of-Work Progress</span>
+        <span className="tabular-nums-data font-mono font-semibold text-[#0F172A]">
+          {completedSteps}/4 Completed
+        </span>
+      </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {items.map((item) => {
           const isCurrent = item.num === activeStep;

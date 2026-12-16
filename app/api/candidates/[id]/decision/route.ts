@@ -3,6 +3,7 @@ import { getDb } from "@/lib/server/db";
 import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
 import { isBlindRequest, redactCandidate } from "@/lib/server/redact";
 import { getCandidateById } from "@/lib/server/repositories";
+import { syncCandidateToSupabase } from "@/lib/server/supabase";
 import { DecisionSchema } from "@/lib/server/schemas";
 import type { RecruiterDecision } from "@/lib/types";
 
@@ -50,6 +51,9 @@ export async function PATCH(
       .run(body.decision, note || null, STAGE_MAP[body.decision], id);
 
     const updated = getCandidateById(id);
+    if (updated) {
+      await syncCandidateToSupabase(updated);
+    }
     return jsonOk({
       ok: true,
       updated_at: new Date().toISOString(),

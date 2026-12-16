@@ -1,6 +1,7 @@
 import { requireRecruiter } from "@/lib/server/auth";
 import { handle, jsonOk, readJson } from "@/lib/server/http";
 import { getRubricDraft, saveRubricDraft } from "@/lib/server/repositories";
+import { syncRubricToSupabase } from "@/lib/server/supabase";
 import { RubricDraftSchema } from "@/lib/server/schemas";
 
 export const runtime = "nodejs";
@@ -24,6 +25,7 @@ export async function PUT(request: Request) {
       warnings: body.warnings ?? current.warnings,
     };
     saveRubricDraft(next);
+    await syncRubricToSupabase(next);
     return jsonOk(next);
   });
 }

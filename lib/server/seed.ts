@@ -1,4 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
+import starterTasks from "@/docs/starter-tasks.json";
 import {
   ADAPTIVE_QUESTIONS,
   CAREERFLOW_JOB_MATCHES,
@@ -9,6 +10,7 @@ import {
   INITIAL_CANDIDATES,
   INITIAL_EMERGING_SKILLS,
   INITIAL_PROXY_VARIABLES,
+  ROLE_METADATA,
   SAMPLE_MESSY_JD,
   SKILL_SCARCITY_DATA,
   TASK_BRIEF,
@@ -71,31 +73,46 @@ export function seedDatabaseIfEmpty(db: DatabaseSync): void {
     }
   }
 
-  const existingTask = db
-    .prepare("SELECT COUNT(*) AS cnt FROM task_briefs")
-    .get() as { cnt: number };
+  const insertTask = db.prepare(`
+    INSERT OR IGNORE INTO task_briefs (
+      id, title, track, mode, location, deadline_iso, estimated_hours,
+      starter_repo_url, overview, tech_stack_json, deliverables_json,
+      rubric_json, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
 
-  if (existingTask.cnt === 0) {
-    db.prepare(`
-      INSERT INTO task_briefs (
-        id, title, track, mode, location, deadline_iso, estimated_hours,
-        starter_repo_url, overview, tech_stack_json, deliverables_json,
-        rubric_json, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "default",
-      TASK_BRIEF.title,
-      TASK_BRIEF.track,
-      TASK_BRIEF.mode,
-      TASK_BRIEF.location,
-      TASK_BRIEF.deadline_iso,
-      TASK_BRIEF.estimated_hours,
-      TASK_BRIEF.starter_repo_url,
-      TASK_BRIEF.overview,
-      JSON.stringify(TASK_BRIEF.tech_stack),
-      JSON.stringify(TASK_BRIEF.deliverables),
-      JSON.stringify(TASK_BRIEF.rubric),
-      new Date().toISOString()
+  const nowIso = new Date().toISOString();
+  insertTask.run(
+    "default",
+    TASK_BRIEF.title,
+    TASK_BRIEF.track,
+    TASK_BRIEF.mode,
+    TASK_BRIEF.location,
+    TASK_BRIEF.deadline_iso,
+    TASK_BRIEF.estimated_hours,
+    TASK_BRIEF.starter_repo_url,
+    TASK_BRIEF.overview,
+    JSON.stringify(TASK_BRIEF.tech_stack),
+    JSON.stringify(TASK_BRIEF.deliverables),
+    JSON.stringify(TASK_BRIEF.rubric),
+    nowIso
+  );
+
+  for (const tpl of starterTasks) {
+    insertTask.run(
+      tpl.slug,
+      tpl.title,
+      tpl.track,
+      ROLE_METADATA.mode,
+      ROLE_METADATA.location,
+      ROLE_METADATA.deadlineIso,
+      tpl.estimated_hours,
+      tpl.starter_repo_url,
+      tpl.overview,
+      JSON.stringify(tpl.tech_stack),
+      JSON.stringify(tpl.deliverables),
+      JSON.stringify(tpl.rubric_json.criteria),
+      nowIso
     );
   }
 

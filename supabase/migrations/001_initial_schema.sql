@@ -225,8 +225,9 @@ RETURNS TEXT
 LANGUAGE SQL
 STABLE
 SECURITY DEFINER
+SET search_path = ''
 AS $$
-  SELECT role FROM public.users WHERE id = auth.uid();
+  SELECT role FROM public.users WHERE id = (select auth.uid());
 $$;
 
 CREATE OR REPLACE FUNCTION public.current_user_org_id()
@@ -234,16 +235,18 @@ RETURNS UUID
 LANGUAGE SQL
 STABLE
 SECURITY DEFINER
+SET search_path = ''
 AS $$
-  SELECT organization_id FROM public.users WHERE id = auth.uid();
+  SELECT organization_id FROM public.users WHERE id = (select auth.uid());
 $$;
 
 -- Users: self read/update; org recruiters can read applicants in their org's jobs
 CREATE POLICY users_self_select ON public.users
-  FOR SELECT USING (id = auth.uid());
+  FOR SELECT USING (id = (select auth.uid()));
 
 CREATE POLICY users_self_update ON public.users
-  FOR UPDATE USING (id = auth.uid());
+  FOR UPDATE USING (id = (select auth.uid()))
+  WITH CHECK (id = (select auth.uid()));
 
 -- Organizations: members read own org
 CREATE POLICY orgs_member_select ON public.organizations
@@ -366,7 +369,7 @@ CREATE POLICY interview_recruiter_read ON public.interview_responses
 
 -- Jobs market: authenticated candidates & recruiters can read active listings
 CREATE POLICY jobs_market_auth_read ON public.jobs_market
-  FOR SELECT USING (auth.role() = 'authenticated' AND is_active = TRUE);
+  FOR SELECT TO authenticated USING (is_active = TRUE);
 
 -- Fairness audits: org recruiters/admins only
 CREATE POLICY fairness_audits_org_rw ON public.fairness_audits

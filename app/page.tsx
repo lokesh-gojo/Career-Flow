@@ -16,9 +16,12 @@ import {
   Video,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { CountdownBadge } from "@/components/shared/countdown-badge";
+import { EvidencePrism3D } from "@/components/shared/evidence-prism-3d";
 import { usePortal } from "@/components/shared/portal-provider";
 import { useCandidateStepStatuses } from "@/components/candidate/process-stepper";
 import { ROLE_METADATA } from "@/lib/mock-data";
@@ -109,132 +112,171 @@ export default function HomePage() {
     progress.step4_completed,
   ].filter(Boolean).length;
 
+  const activeStepItem =
+    steps.find((st) => st.status === "active") ?? steps[steps.length - 1];
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      {/* Centered Hero */}
-      <section className="mx-auto max-w-3xl text-center">
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-3.5 py-1 text-xs font-semibold text-[#D90368]">
-          <Sparkles className="h-3.5 w-3.5" />
-          {ROLE_METADATA.roleTitle}
-        </div>
-        <h1 className="text-3xl font-bold tracking-tight text-[#111827] sm:text-4xl lg:text-5xl">
-          Application Process
-        </h1>
-        <p className="mt-4 text-base text-[#6B7280] sm:text-lg">
-          Simple, skills-focused process. Verified by real work, not resumes.
-        </p>
+    <div className="ambient-grid">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-12">
+        {/* Split 3D Hero Stage */}
+        <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-7">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-3.5 py-1 text-xs font-semibold text-[#D90368] shadow-2xs">
+              <Sparkles className="h-3.5 w-3.5" />
+              {ROLE_METADATA.roleTitle}
+            </div>
+            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl lg:text-5xl">
+              Application Process
+            </h1>
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
+              Simple, skills-focused process. Verified by real work, not resumes —
+              complete your build, record a 60s-ready walkthrough, and unlock live
+              job matches.
+            </p>
 
-        {/* Progress pill */}
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3 text-xs text-[#6B7280]">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-1 font-medium text-[#111827]">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
-            {completedCount} of 4 steps completed
-          </span>
-          <CountdownBadge deadlineIso={effectiveDeadline} />
-        </div>
-      </section>
+            {/* Progress & Primary Resume CTA */}
+            <div className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-xs sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <span className="tabular-nums-data inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A]">
+                  <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                  {completedCount} of 4 steps completed
+                </span>
+                <CountdownBadge deadlineIso={effectiveDeadline} />
+              </div>
+              <Progress
+                value={(completedCount / 4) * 100}
+                className="mt-3 h-2"
+              />
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Button asChild size="lg">
+                  <Link href={activeStepItem.href}>
+                    {completedCount === 4
+                      ? "Open Candidate Growth Hub"
+                      : `Resume Step ${activeStepItem.num}: ${activeStepItem.title}`}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild size="lg" variant="outline">
+                  <Link href="/task">Preview Task &amp; Rubric</Link>
+                </Button>
+              </div>
+            </div>
+          </div>
 
-      {/* 4-Step Horizontal Stepper Grid */}
-      <section className="relative mt-12">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-12 right-12 top-11 hidden h-[2px] bg-gradient-to-r from-[#FBCFE8] via-[#E5E7EB] to-[#FBCFE8] lg:block"
-        />
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((step) => {
-            const Icon = step.icon;
-            const isLocked = step.status === "locked";
-            const isPassed = step.status === "deadline_passed";
-            const isCompleted = step.status === "completed";
-            const isActive = step.status === "active";
+          <div className="lg:col-span-5">
+            <EvidencePrism3D
+              statuses={{ s1, s2, s3, s4 }}
+              completedCount={completedCount}
+            />
+          </div>
+        </section>
 
-            return (
-              <Card
-                key={step.num}
-                className={cn(
-                  "relative flex flex-col justify-between p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md",
-                  isActive && "border-[#D90368]/40 ring-2 ring-[#D90368]/10",
-                  isCompleted && "border-emerald-200"
-                )}
-              >
-                <div>
-                  {/* Step Badge & Status */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div
-                      className={cn(
-                        "relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold shadow-xs",
-                        isCompleted
-                          ? "bg-[#059669] text-white"
-                          : isLocked || isPassed
-                          ? "bg-gray-200 text-[#6B7280]"
-                          : "bg-[#D90368] text-white"
-                      )}
-                    >
-                      {isCompleted ? (
-                        <CheckCircle2 className="h-5 w-5" />
-                      ) : isLocked ? (
-                        <Lock className="h-4 w-4" />
-                      ) : (
-                        step.num
-                      )}
-                    </div>
-                    {statusBadge(step.status)}
-                  </div>
+        {/* 4-Step Horizontal Stepper Grid */}
+        <section className="relative mt-12">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-12 right-12 top-11 hidden h-[2px] bg-gradient-to-r from-[#FBCFE8] via-[#E2E8F0] to-[#FBCFE8] lg:block"
+          />
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {steps.map((step) => {
+              const Icon = step.icon;
+              const isLocked = step.status === "locked";
+              const isPassed = step.status === "deadline_passed";
+              const isCompleted = step.status === "completed";
+              const isActive = step.status === "active";
 
-                  {/* Blush Icon Box */}
-                  <div className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
-                    <Icon className="h-5 w-5" />
-                  </div>
-
-                  <h2 className="mt-4 text-lg font-semibold text-[#111827]">
-                    {step.title}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#6B7280]">
-                    {step.description}
-                  </p>
-                </div>
-
-                <div className="mt-6 space-y-3 border-t border-[#E5E7EB] pt-4">
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#6B7280]">
-                    <span>{step.detail}</span>
-                  </div>
-                  {step.showCountdown && (
-                    <div>
-                      <CountdownBadge deadlineIso={effectiveDeadline} compact />
-                    </div>
-                  )}
-                  <Button
-                    asChild
-                    variant={
-                      isActive
-                        ? "default"
-                        : isCompleted
-                        ? "outline"
-                        : isPassed
-                        ? "outline"
-                        : "blush"
-                    }
-                    className="w-full justify-between"
+              return (
+                <TiltCard3D
+                  key={step.num}
+                  glowColor={isCompleted ? "emerald" : "magenta"}
+                  className="flex"
+                >
+                  <Card
+                    className={cn(
+                      "relative flex w-full flex-col justify-between p-6 transition-shadow duration-200 hover:shadow-md",
+                      isActive && "border-[#D90368]/45 ring-2 ring-[#D90368]/10",
+                      isCompleted && "border-emerald-200"
+                    )}
                   >
-                    <Link href={step.href}>
-                      <span>
-                        {isCompleted
-                          ? "Review Step"
-                          : isActive
-                          ? `Continue Step ${step.num}`
-                          : isPassed
-                          ? "Submission Locked"
-                          : `Preview Step ${step.num}`}
-                      </span>
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
+                    <div>
+                      {/* Step Badge & Status */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div
+                          className={cn(
+                            "relative z-10 flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold shadow-xs",
+                            isCompleted
+                              ? "bg-[#059669] text-white"
+                              : isLocked || isPassed
+                              ? "bg-gray-200 text-[#64748B]"
+                              : "bg-[#D90368] text-white"
+                          )}
+                        >
+                          {isCompleted ? (
+                            <CheckCircle2 className="h-5 w-5" />
+                          ) : isLocked ? (
+                            <Lock className="h-4 w-4" />
+                          ) : (
+                            step.num
+                          )}
+                        </div>
+                        {statusBadge(step.status)}
+                      </div>
+
+                      {/* Blush Icon Box */}
+                      <div className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
+                        <Icon className="h-5 w-5" />
+                      </div>
+
+                      <h2 className="mt-4 text-lg font-semibold text-[#0F172A]">
+                        {step.title}
+                      </h2>
+                      <p className="mt-2 text-sm leading-relaxed text-[#475569]">
+                        {step.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 space-y-3 border-t border-[#E2E8F0] pt-4">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#64748B]">
+                        <span>{step.detail}</span>
+                      </div>
+                      {step.showCountdown && (
+                        <div>
+                          <CountdownBadge deadlineIso={effectiveDeadline} compact />
+                        </div>
+                      )}
+                      <Button
+                        asChild
+                        variant={
+                          isActive
+                            ? "default"
+                            : isCompleted
+                            ? "outline"
+                            : isPassed
+                            ? "outline"
+                            : "blush"
+                        }
+                        className="w-full justify-between"
+                      >
+                        <Link href={step.href}>
+                          <span>
+                            {isCompleted
+                              ? "Review Step"
+                              : isActive
+                              ? `Continue Step ${step.num}`
+                              : isPassed
+                              ? "Submission Locked"
+                              : `Preview Step ${step.num}`}
+                          </span>
+                          <ArrowRight className="h-4 w-4" />
+                        </Link>
+                      </Button>
+                    </div>
+                  </Card>
+                </TiltCard3D>
+              );
+            })}
+          </div>
+        </section>
 
       {/* Centered Role Metadata Pill */}
       <div className="mt-10 flex justify-center">
@@ -322,6 +364,7 @@ export default function HomePage() {
           </div>
         </Card>
       </section>
+      </div>
     </div>
   );
 }

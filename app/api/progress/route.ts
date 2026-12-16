@@ -16,6 +16,10 @@ import {
   savePortalProgress,
   upsertCandidate,
 } from "@/lib/server/repositories";
+import {
+  deleteCandidateFromSupabase,
+  syncCandidateToSupabase,
+} from "@/lib/server/supabase";
 import { ProgressPatchSchema } from "@/lib/server/schemas";
 
 export const runtime = "nodejs";
@@ -39,6 +43,9 @@ export async function PUT(request: Request) {
       const existing = getCandidateById(next.applicant_id);
       const merged = mergeCandidateUpdate(existing, buildCandidateRecordFromProgress(next, existing));
       candidate = merged === existing ? existing : upsertCandidate(merged);
+      if (candidate && candidate !== existing) {
+        await syncCandidateToSupabase(candidate);
+      }
     }
 
     const saved = savePortalProgress(session.id, next);
@@ -53,6 +60,7 @@ export async function DELETE(request: Request) {
     const current = getPortalProgress(session.id);
     if (current.applicant_id) {
       deleteCandidate(current.applicant_id);
+      await deleteCandidateFromSupabase(current.applicant_id);
     }
     deletePortalProgress(session.id);
     return withSessionCookie(

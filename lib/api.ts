@@ -58,8 +58,13 @@ export async function fetchMyCandidate(): Promise<CandidateRecord | null> {
   }
 }
 
-export async function fetchTaskBrief(): Promise<TaskBrief> {
-  return apiJson<TaskBrief>("/api/task");
+export async function fetchTaskBrief(track?: string): Promise<TaskBrief> {
+  const qs = track ? `?track=${encodeURIComponent(track)}` : "";
+  return apiJson<TaskBrief>(`/api/task${qs}`);
+}
+
+export async function fetchAllTaskBriefs(): Promise<TaskBrief[]> {
+  return apiJson<TaskBrief[]>("/api/task?all=true");
 }
 
 export async function fetchAdaptiveQuestions(): Promise<AdaptiveQuestion[]> {
@@ -86,6 +91,27 @@ export async function fetchCandidateById(
 
 export async function fetchCareerFlowMatches(): Promise<CareerFlowJobMatch[]> {
   return apiJson<CareerFlowJobMatch[]>("/api/matches");
+}
+
+export async function syncLiveCareerFlowMatches(skills?: string[]): Promise<{
+  ok: boolean;
+  synced: number;
+  sources: Record<string, number>;
+  matches: CareerFlowJobMatch[];
+}> {
+  return apiJson("/api/matches/sync", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ skills }),
+  });
+}
+
+export async function lookupEscoSkillApi(query: string): Promise<{
+  query: string;
+  source: string;
+  results: Array<{ title: string; uri: string; type: string }>;
+}> {
+  return apiJson(`/api/skills/esco?q=${encodeURIComponent(query)}`);
 }
 
 export async function submitRecruiterDecision(payload: {

@@ -8,10 +8,12 @@ import {
   GraduationCap,
   LogOut,
   Menu,
+  Search,
   ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
+import { CommandPalette } from "./command-palette";
 import { usePortal } from "./portal-provider";
 import { recruiterLogout } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -42,6 +44,7 @@ export function Navbar() {
     window.location.assign("/recruiter/login");
   };
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const navLinks = role === "recruiter" ? RECRUITER_LINKS : CANDIDATE_LINKS;
 
@@ -97,8 +100,20 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Role Switcher + Mobile button */}
+        {/* Role Switcher + Command Palette + Mobile button */}
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Open quick jump command palette"
+            className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#64748B] transition hover:border-[#CBD5E1] hover:text-[#0F172A] md:inline-flex cursor-pointer"
+          >
+            <Search className="h-3.5 w-3.5" />
+            <span>Quick Jump</span>
+            <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#64748B]">
+              Ctrl K
+            </kbd>
+          </button>
           <div
             role="group"
             aria-label="Switch workspace view"
@@ -229,6 +244,7 @@ export function Navbar() {
           </div>
         </div>
       )}
+      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </header>
   );
 }

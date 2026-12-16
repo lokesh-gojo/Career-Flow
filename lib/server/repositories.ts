@@ -1,3 +1,4 @@
+import starterTasks from "@/docs/starter-tasks.json";
 import type {
   AdaptiveQuestion,
   BiasWarning,
@@ -5,6 +6,7 @@ import type {
   CandidateRecord,
   CareerFlowJobMatch,
   CohortFairnessMetric,
+  DimensionScore,
   EmergingSkillCluster,
   ProxyVariableToggle,
   RubricCriterion,
@@ -51,7 +53,53 @@ interface CandidateRow {
   verified_badges_json: string;
 }
 
+const ESCO_BY_TRACK = new Map<string, string[]>(
+  starterTasks.map((t) => [t.track.toLowerCase(), t.esco_skills])
+);
+
+export function deriveDimensionScores(
+  band: CandidateRecord["band"],
+  abstentionFlag: boolean,
+  evidenceScore: number | null,
+  iCount: number,
+  weCount: number,
+  similarityPct: number,
+  consistency: string
+): DimensionScore[] {
+  if (abstentionFlag || evidenceScore === null) {
+    return [
+      { dimension: "Problem Decomposition", score: null, note: "Abstained — insufficient walkthrough sample" },
+      { dimension: "First Principles", score: null, note: "Abstained — awaiting technical explanation" },
+      { dimension: "Creativity & Innovation", score: null, note: "Abstained — incomplete artifact" },
+      { dimension: "Iteration Quality", score: null, note: "Abstained — commit history unverified" },
+      { dimension: "Debugging Approach", score: null, note: "Abstained — live execution missing" },
+      { dimension: "Architecture Thinking", score: null, note: "Abstained — schema/flow incomplete" },
+      { dimension: "Communication Clarity", score: null, note: "Abstained — audio/video below minimum" },
+      { dimension: "Efficiency", score: null, note: "Abstained — benchmark not shown" },
+    ];
+  }
+  const base = Math.max(3.5, Math.min(9.5, Number((evidenceScore / 10).toFixed(1))));
+  const ownershipRatio = iCount + weCount > 0 ? iCount / (iCount + weCount) : 0.5;
+  const clamp = (val: number) => Math.max(2.0, Math.min(9.8, Number(val.toFixed(1))));
+  const consistencyPenalty = consistency === "Consistent" ? 0 : consistency === "Minor Gap" ? -1.1 : -2.4;
+  const clonePenalty = similarityPct > 25 ? -1.8 : 0;
+
+  return [
+    { dimension: "Problem Decomposition", score: clamp(base + 0.2), note: "Scoped task requirements and failure boundaries" },
+    { dimension: "First Principles", score: clamp(base + clonePenalty), note: band === "top_band" ? "Grounded in database invariants" : "Relied partly on template patterns" },
+    { dimension: "Creativity & Innovation", score: clamp(base - 0.3), note: "Pragmatic tradeoffs across API & UI" },
+    { dimension: "Iteration Quality", score: clamp(base - 0.1 + clonePenalty), note: "Commit progression & test iterations" },
+    { dimension: "Debugging Approach", score: clamp(base + consistencyPenalty), note: "Rollback & error handling verification" },
+    { dimension: "Architecture Thinking", score: clamp(base + 0.1), note: "Schema & service boundary separation" },
+    { dimension: "Communication Clarity", score: clamp(5 + ownershipRatio * 4.2 + consistencyPenalty), note: `Ownership signal: ${Math.round(ownershipRatio * 100)}% "I" framing` },
+    { dimension: "Efficiency", score: clamp(base - 0.2), note: "Query indexing & runtime latency awareness" },
+  ];
+}
+
 function mapCandidateRow(row: CandidateRow): CandidateRecord {
+  const pas = JSON.parse(row.personal_action_signal_json);
+  const risk = JSON.parse(row.risk_signals_json);
+  const abstained = Boolean(row.abstention_flag);
   return {
     applicant_id: row.applicant_id,
     blind_label: row.blind_label,
@@ -61,16 +109,18 @@ function mapCandidateRow(row: CandidateRow): CandidateRecord {
     resume_gap_note: row.resume_gap_note,
     role_track: row.role_track,
     github_url: row.github_url,
+    commit_sha: risk.commit_sha ?? undefined,
+    github_verified: risk.github_verified ?? undefined,
     live_demo_url: row.live_demo_url ?? undefined,
     video_url: row.video_url,
     video_duration_sec: row.video_duration_sec,
     submitted_at: row.submitted_at,
     band: row.band,
-    abstention_flag: Boolean(row.abstention_flag),
+    abstention_flag: abstained,
     abstention_reason: row.abstention_reason ?? undefined,
     evidence_score: row.evidence_score,
-    personal_action_signal: JSON.parse(row.personal_action_signal_json),
-    risk_signals: JSON.parse(row.risk_signals_json),
+    personal_action_signal: pas,
+    risk_signals: risk,
     stage_status: row.stage_status,
     recruiter_decision: row.recruiter_decision,
     override_note: row.override_note ?? undefined,
@@ -79,6 +129,15 @@ function mapCandidateRow(row: CandidateRow): CandidateRecord {
     probing_qa: JSON.parse(row.probing_qa_json),
     counterfactuals: JSON.parse(row.counterfactuals_json),
     verified_badges: JSON.parse(row.verified_badges_json),
+    dimension_scores: deriveDimensionScores(
+      row.band,
+      abstained,
+      row.evidence_score,
+      pas.i_count ?? 0,
+      pas.we_count ?? 0,
+      risk.code_similarity_pct ?? 0,
+      risk.speech_screen_consistency ?? "Consistent"
+    ),
   };
 }
 
@@ -160,7 +219,13 @@ export function upsertCandidate(record: CandidateRecord): CandidateRecord {
     record.abstention_reason ?? null,
     record.evidence_score ?? null,
     JSON.stringify(record.personal_action_signal),
-    JSON.stringify(record.risk_signals),
+    JSON.stringify({
+      ...record.risk_signals,
+      ...(record.commit_sha ? { commit_sha: record.commit_sha } : {}),
+      ...(record.github_verified !== undefined
+        ? { github_verified: record.github_verified }
+        : {}),
+    }),
     record.stage_status,
     record.recruiter_decision,
     record.override_note ?? null,
@@ -174,24 +239,24 @@ export function upsertCandidate(record: CandidateRecord): CandidateRecord {
   return record;
 }
 
-export function getTaskBrief(): TaskBrief {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT * FROM task_briefs WHERE id = 'default'")
-    .get() as {
-    title: string;
-    track: string;
-    mode: string;
-    location: string;
-    deadline_iso: string;
-    estimated_hours: string;
-    starter_repo_url: string;
-    overview: string;
-    tech_stack_json: string;
-    deliverables_json: string;
-    rubric_json: string;
-  };
+interface TaskBriefRow {
+  id: string;
+  title: string;
+  track: string;
+  mode: string;
+  location: string;
+  deadline_iso: string;
+  estimated_hours: string;
+  starter_repo_url: string;
+  overview: string;
+  tech_stack_json: string;
+  deliverables_json: string;
+  rubric_json: string;
+}
+
+function mapTaskBriefRow(row: TaskBriefRow): TaskBrief {
   return {
+    slug: row.id,
     title: row.title,
     track: row.track,
     mode: row.mode,
@@ -203,7 +268,36 @@ export function getTaskBrief(): TaskBrief {
     tech_stack: safeParse<string[]>(row.tech_stack_json, []),
     deliverables: safeParse<string[]>(row.deliverables_json, []),
     rubric: safeParse<RubricCriterion[]>(row.rubric_json, []),
+    esco_skills: ESCO_BY_TRACK.get(row.track.toLowerCase()) ?? [
+      "TypeScript",
+      "SQL database design",
+      "RESTful APIs",
+      "software testing",
+    ],
   };
+}
+
+export function listTaskBriefs(): TaskBrief[] {
+  const db = getDb();
+  const rows = db
+    .prepare("SELECT * FROM task_briefs")
+    .all() as unknown as TaskBriefRow[];
+  return rows.map(mapTaskBriefRow);
+}
+
+export function getTaskBrief(track?: string): TaskBrief {
+  const db = getDb();
+  if (track?.trim()) {
+    const normalized = track.trim().toLowerCase();
+    const byTrack = db
+      .prepare("SELECT * FROM task_briefs WHERE LOWER(track) = ? OR LOWER(id) = ? LIMIT 1")
+      .get(normalized, normalized) as TaskBriefRow | undefined;
+    if (byTrack) return mapTaskBriefRow(byTrack);
+  }
+  const row = db
+    .prepare("SELECT * FROM task_briefs WHERE id = 'default'")
+    .get() as unknown as TaskBriefRow;
+  return mapTaskBriefRow(row);
 }
 
 export function listAdaptiveQuestions(): AdaptiveQuestion[] {

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   Flame,
   Scale,
   ShieldCheck,
@@ -160,20 +161,55 @@ export default function FairnessAndScarcityPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-xs">
-          <div>
-            <p className="text-xs font-semibold text-[#111827]">
-              Simulate Rubric Drift
-            </p>
-            <p className="text-[11px] text-[#6B7280]">
-              Preview automated 0.80 violation alert
-            </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-4 py-3 shadow-xs">
+            <div>
+              <p className="text-xs font-semibold text-[#0F172A]">
+                Simulate Rubric Drift
+              </p>
+              <p className="text-[11px] text-[#64748B]">
+                Preview automated 0.80 violation alert
+              </p>
+            </div>
+            <Switch
+              checked={simulateDrift}
+              onCheckedChange={setSimulateDrift}
+              aria-label="Simulate rubric drift below 0.80"
+            />
           </div>
-          <Switch
-            checked={simulateDrift}
-            onCheckedChange={setSimulateDrift}
-            aria-label="Simulate rubric drift below 0.80"
-          />
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={cohorts.length === 0}
+            onClick={() => {
+              const header = "cohort,applicants,pass_rate_pct,impact_ratio,status";
+              const lines = cohorts.map(
+                (c) =>
+                  `"${c.cohort}",${c.applicants},${c.pass_rate},${c.impact_ratio},"${c.status}"`
+              );
+              const blob = new Blob([[header, ...lines].join("\n")], {
+                type: "text/csv;charset=utf-8;",
+              });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              link.download = simulateDrift
+                ? "fairness-audit-drift.csv"
+                : "fairness-audit-compliant.csv";
+              document.body.appendChild(link);
+              link.click();
+              link.remove();
+              URL.revokeObjectURL(url);
+              toast({
+                title: "Fairness audit CSV exported",
+                variant: "success",
+              });
+            }}
+          >
+            <Download className="h-4 w-4" />
+            Export Audit CSV
+          </Button>
         </div>
       </div>
 
@@ -236,48 +272,89 @@ export default function FairnessAndScarcityPage() {
             {loading ? (
               <Skeleton className="h-72 w-full" />
             ) : (
-              <div className="h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={cohorts}
-                    margin={{ top: 16, right: 20, left: 0, bottom: 8 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                    <XAxis
-                      dataKey="cohort"
-                      tick={{ fontSize: 11, fill: "#6B7280" }}
-                    />
-                    <YAxis
-                      domain={[0, 1.15]}
-                      tick={{ fontSize: 11, fill: "#6B7280" }}
-                    />
-                    <Tooltip
-                      formatter={(val) => [Number(val).toFixed(2), "Impact Ratio"]}
-                    />
-                    <ReferenceLine
-                      y={0.8}
-                      stroke="#DC2626"
-                      strokeDasharray="5 5"
-                      strokeWidth={2}
-                      label={{
-                        value: "0.80 Threshold",
-                        position: "right",
-                        fill: "#DC2626",
-                        fontSize: 11,
-                      }}
-                    />
-                    <Bar dataKey="impact_ratio" radius={[8, 8, 0, 0]} barSize={44}>
-                      {cohorts.map((entry) => (
-                        <Cell
-                          key={entry.cohort}
-                          fill={
-                            entry.impact_ratio < 0.8 ? "#DC2626" : "#1E3A8A"
-                          }
-                        />
+              <div className="space-y-4">
+                <div className="h-64 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={cohorts}
+                      margin={{ top: 16, right: 20, left: 0, bottom: 8 }}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis
+                        dataKey="cohort"
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                      />
+                      <YAxis
+                        domain={[0, 1.15]}
+                        tick={{ fontSize: 11, fill: "#64748B" }}
+                      />
+                      <Tooltip
+                        formatter={(val) => [Number(val).toFixed(2), "Impact Ratio"]}
+                      />
+                      <ReferenceLine
+                        y={0.8}
+                        stroke="#DC2626"
+                        strokeDasharray="5 5"
+                        strokeWidth={2}
+                        label={{
+                          value: "0.80 Threshold",
+                          position: "right",
+                          fill: "#DC2626",
+                          fontSize: 11,
+                        }}
+                      />
+                      <Bar dataKey="impact_ratio" radius={[8, 8, 0, 0]} barSize={44}>
+                        {cohorts.map((entry) => (
+                          <Cell
+                            key={entry.cohort}
+                            fill={
+                              entry.impact_ratio < 0.8 ? "#DC2626" : "#1E3A8A"
+                            }
+                          />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+
+                <div className="overflow-x-auto rounded-xl border border-[#E2E8F0]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      <tr>
+                        <th className="px-3 py-2.5">Cohort</th>
+                        <th className="px-3 py-2.5 text-right">Applicants</th>
+                        <th className="px-3 py-2.5 text-right">Pass Rate</th>
+                        <th className="px-3 py-2.5 text-right">Impact Ratio</th>
+                        <th className="px-3 py-2.5 text-right">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {cohorts.map((c) => (
+                        <tr key={c.cohort} className="bg-white">
+                          <td className="px-3 py-2 font-semibold text-[#0F172A]">
+                            {c.cohort}
+                          </td>
+                          <td className="tabular-nums-data px-3 py-2 text-right font-mono text-[#475569]">
+                            {c.applicants}
+                          </td>
+                          <td className="tabular-nums-data px-3 py-2 text-right font-mono text-[#475569]">
+                            {c.pass_rate.toFixed(1)}%
+                          </td>
+                          <td className="tabular-nums-data px-3 py-2 text-right font-mono font-bold text-[#0F172A]">
+                            {c.impact_ratio.toFixed(2)}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <Badge
+                              variant={c.impact_ratio < 0.8 ? "rose" : "emerald"}
+                            >
+                              {c.status}
+                            </Badge>
+                          </td>
+                        </tr>
                       ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </CardContent>
@@ -459,6 +536,74 @@ export default function FairnessAndScarcityPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Launch Readiness & Efficacy Gates (from Product Blueprint) */}
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Launch Readiness &amp; Efficacy Gates</CardTitle>
+              <CardDescription>
+                Non-negotiable engineering, compliance, and unit-economics targets across Phases 0–4.
+              </CardDescription>
+            </div>
+            <Badge variant="emerald">Zero Biometrics / Emotion Scoring</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                gate: "Timestamp Citation Precision",
+                target: "≥ 90%",
+                detail: "Every 60s STAR brief claim tied to verified [MM:SS] or code line",
+              },
+              {
+                gate: "Human Override Rate",
+                target: "< 15%",
+                detail: "Shadow pilot AI-vs-human alignment with mandatory override rationale",
+              },
+              {
+                gate: "Four-Fifths Adverse Impact",
+                target: "≥ 0.80",
+                detail: "Continuous cohort ratio monitoring with proxy-blind enforcement",
+              },
+              {
+                gate: "PII Redaction Recall",
+                target: "≥ 95%",
+                detail: "FFmpeg / OCR / Presidio masking + 90-day raw video auto-purge",
+              },
+              {
+                gate: "CareerFlow Job Deduplication",
+                target: "< 2% dupes",
+                detail: "Adzuna + Gemini Search Grounding + 100% verified source URLs",
+              },
+              {
+                gate: "Screening Time & COGS Target",
+                target: "≥ 60% faster",
+                detail: "Flash-Lite extraction + max 3 probing turns (< ₹30/candidate)",
+              },
+            ].map((item) => (
+              <div
+                key={item.gate}
+                className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#0F172A]">
+                    {item.gate}
+                  </span>
+                  <span className="tabular-nums-data rounded-lg bg-blue-50 px-2 py-0.5 font-mono text-xs font-bold text-[#1E3A8A]">
+                    {item.target}
+                  </span>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-[#64748B]">
+                  {item.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

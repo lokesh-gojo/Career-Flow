@@ -30,9 +30,9 @@ import { isValidOptionalUrl } from "@/lib/utils";
 
 const ROLE_TRACKS = [
   "Full-Stack AI",
-  "Applied ML Systems",
-  "Data & Analytics Engineering",
-  "AI Product Frontend",
+  "Full-Stack Intern",
+  "Python / AI Intern",
+  "Data Analyst",
 ];
 
 export default function ApplyPage() {
@@ -383,10 +383,10 @@ export default function ApplyPage() {
               </div>
               <div>
                 <CardTitle className="text-base text-[#1E3A8A]">
-                  Mandatory AI Transparency &amp; Fairness Notice
+                  EU AI Act Article 50 &amp; DPDP Act 2023 Transparency Notice
                 </CardTitle>
                 <CardDescription className="text-xs text-[#1E3A8A]/80">
-                  Clear human-oversight commitments before you begin your task
+                  Clear human-oversight, 90-day raw video purge &amp; deletion rights before you begin
                 </CardDescription>
               </div>
             </div>
@@ -418,9 +418,9 @@ export default function ApplyPage() {
               <li className="flex items-start gap-2 rounded-xl border border-blue-100 bg-white p-3">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#059669]" />
                 <span>
-                  <strong>Abstention &amp; Human Oversight:</strong> If evidence
-                  is unclear, the system abstains for human review rather than
-                  auto-rejecting.
+                  <strong>Abstention, Oversight &amp; 90-Day Purge:</strong> Thin
+                  evidence abstains to human review, raw videos auto-purge in 90
+                  days, and you can withdraw/delete your data anytime.
                 </span>
               </li>
             </ul>
