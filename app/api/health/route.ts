@@ -1,6 +1,11 @@
 import { getDb } from "@/lib/server/db";
+import { getGeminiDiagnostics } from "@/lib/server/gemini";
 import { jsonError, jsonOk } from "@/lib/server/http";
-import { isSupabaseConfigured, supabaseCount } from "@/lib/server/supabase";
+import {
+  getSupabaseSyncDiagnostics,
+  isSupabaseConfigured,
+  supabaseCount,
+} from "@/lib/server/supabase";
 
 export const runtime = "nodejs";
 
@@ -40,7 +45,9 @@ export async function GET() {
               esco_skills: sbEsco,
             }
           : null,
+        sync: getSupabaseSyncDiagnostics(),
       },
+      gemini: getGeminiDiagnostics(),
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

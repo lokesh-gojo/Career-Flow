@@ -114,12 +114,16 @@ export function withSessionCookie<T extends Response>(res: T, setCookie?: string
 
 /* ----------------------------- Recruiters ----------------------------- */
 
-export function issueRecruiterToken(expiresAtMs: number): string {
-  return sign(`recruiter:${expiresAtMs}`);
+export function issueRecruiterToken(expiresAtMs: number, actor?: string): string {
+  const cleanActor = (actor || "").trim().slice(0, 120);
+  if (!cleanActor) {
+    return sign(`recruiter:${expiresAtMs}`);
+  }
+  return sign(`recruiter:${expiresAtMs}:${Buffer.from(cleanActor, "utf8").toString("base64url")}`);
 }
 
-export function recruiterSetCookie(request: Request): string {
-  const token = issueRecruiterToken(Date.now() + RECRUITER_SESSION_MS);
+export function recruiterSetCookie(request: Request, actor?: string): string {
+  const token = issueRecruiterToken(Date.now() + RECRUITER_SESSION_MS, actor);
   return `${RECRUITER_COOKIE}=${encodeURIComponent(token)}; ${cookieAttrs(request, RECRUITER_SESSION_MS / 1000)}`;
 }
 
@@ -127,18 +131,30 @@ export function recruiterClearCookie(request: Request): string {
   return `${RECRUITER_COOKIE}=; ${cookieAttrs(request, 0)}`;
 }
 
-export function isRecruiter(request: Request): boolean {
+export function getRecruiterActor(request: Request): string | null {
   const token = readCookie(request, RECRUITER_COOKIE);
-  if (!token) return false;
+  if (!token) return null;
   const value = verify(token);
-  const match = value?.match(/^recruiter:(\d+)$/);
-  return Boolean(match && Number(match[1]) > Date.now());
+  const match = value?.match(/^recruiter:(\d+)(?::([A-Za-z0-9\-_]+))?$/);
+  if (!match || Number(match[1]) <= Date.now()) return null;
+  if (!match[2]) return "recruiter";
+  try {
+    return Buffer.from(match[2], "base64url").toString("utf8") || "recruiter";
+  } catch {
+    return "recruiter";
+  }
 }
 
-export function requireRecruiter(request: Request): void {
-  if (!isRecruiter(request)) {
+export function isRecruiter(request: Request): boolean {
+  return getRecruiterActor(request) !== null;
+}
+
+export function requireRecruiter(request: Request): string {
+  const actor = getRecruiterActor(request);
+  if (!actor) {
     throw new HttpError(401, "Recruiter sign-in required.");
   }
+  return actor;
 }
 
 /** The configured recruiter password, or null when sign-in is disabled. */

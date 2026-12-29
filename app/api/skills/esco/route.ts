@@ -52,10 +52,20 @@ export async function GET(request: Request) {
         headers: { Accept: "application/json" },
       });
       if (!res.ok) {
+        const cached =
+          (await supabaseSelect<SupabaseEscoRow>(
+            "esco_skills",
+            `select=id,uri,preferred_label,skill_type,track,query_term&preferred_label=ilike.*${encodeURIComponent(q)}*&limit=10`
+          )) ?? [];
         return jsonOk({
           query: q,
-          source: "fallback",
-          results: [],
+          source: cached.length > 0 ? "supabase-cache" : "fallback",
+          results: cached.map((r) => ({
+            title: r.preferred_label,
+            uri: r.uri,
+            type: r.skill_type,
+            track: r.track,
+          })),
         });
       }
       const data = (await res.json()) as {

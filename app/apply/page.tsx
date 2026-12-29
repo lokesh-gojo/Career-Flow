@@ -6,9 +6,7 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  FileUp,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import {
   Card,
@@ -24,7 +22,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CandidateMiniStepper } from "@/components/candidate/process-stepper";
 import { CountdownBadge } from "@/components/shared/countdown-badge";
 import { usePortal } from "@/components/shared/portal-provider";
-import { extractSkillsFromResumeFile } from "@/lib/api";
 import { ROLE_METADATA } from "@/lib/mock-data";
 import { isValidOptionalUrl } from "@/lib/utils";
 
@@ -52,13 +49,6 @@ export default function ApplyPage() {
   const [motivation, setMotivation] = useState(
     progress.applicant_profile.motivation || ""
   );
-  const [resumeName, setResumeName] = useState(
-    progress.applicant_profile.resume_filename || ""
-  );
-  const [extractedSkills, setExtractedSkills] = useState<string[]>(
-    progress.applicant_profile.extracted_skills
-  );
-  const [extracting, setExtracting] = useState(false);
   const [consentChecked, setConsentChecked] = useState(
     progress.applicant_profile.ai_consent_accepted
   );
@@ -72,48 +62,8 @@ export default function ApplyPage() {
     setRoleTrack(progress.applicant_profile.role_track || "Full-Stack AI");
     setGithubUrl(progress.applicant_profile.github_url || "");
     setMotivation(progress.applicant_profile.motivation || "");
-    setResumeName(progress.applicant_profile.resume_filename || "");
-    setExtractedSkills(progress.applicant_profile.extracted_skills || []);
     setConsentChecked(Boolean(progress.applicant_profile.ai_consent_accepted));
   }, [hydrated, progress.applicant_profile]);
-
-  const handleResumeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      setErrors((prev) => ({
-        ...prev,
-        resume: "Please upload a PDF resume file.",
-      }));
-      return;
-    }
-    setErrors((prev) => {
-      const copy = { ...prev };
-      delete copy.resume;
-      return copy;
-    });
-    setResumeName(file.name);
-    setExtracting(true);
-    try {
-      const { skills, note } = await extractSkillsFromResumeFile(file);
-      setExtractedSkills(skills);
-      toast({
-        title: skills.length ? "Skills extracted for your preview" : "No skills found",
-        description:
-          note ??
-          `${skills.length} technical skills found in the text of ${file.name}. Institution & gap metadata stay hidden in blind review.`,
-        variant: skills.length ? "info" : "warning",
-      });
-    } catch (err) {
-      toast({
-        title: "Resume parsing failed",
-        description: err instanceof Error ? err.message : "Could not parse PDF.",
-        variant: "error",
-      });
-    } finally {
-      setExtracting(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,8 +109,7 @@ export default function ApplyPage() {
         role_track: roleTrack,
         github_url: githubUrl.trim(),
         motivation: motivation.trim(),
-        resume_filename: resumeName,
-        extracted_skills: extractedSkills,
+        extracted_skills: prev.applicant_profile.extracted_skills ?? [],
         ai_consent_accepted: true,
       },
     }));
@@ -316,60 +265,6 @@ export default function ApplyPage() {
                 </span>
                 <span>{motivation.length} chars</span>
               </div>
-            </div>
-
-            {/* Optional PDF Resume Upload */}
-            <div className="rounded-xl border border-dashed border-[#D1D5DB] bg-gray-50/60 p-4">
-              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
-                    <FileUp className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-[#111827]">
-                      Optional PDF Resume Upload
-                    </p>
-                    <p className="text-xs text-[#6B7280]">
-                      Used only to preview matching CareerFlow skills — never
-                      used to auto-reject candidates.
-                    </p>
-                  </div>
-                </div>
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] shadow-xs hover:bg-gray-50">
-                  <span>{resumeName ? "Replace PDF" : "Choose PDF"}</span>
-                  <input
-                    type="file"
-                    aria-label="Upload resume (PDF, up to 5 MB)"
-                    accept=".pdf,application/pdf"
-                    onChange={handleResumeUpload}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-
-              {errors.resume && (
-                <p className="mt-2 text-xs text-[#DC2626]">{errors.resume}</p>
-              )}
-
-              {(resumeName || extracting || extractedSkills.length > 0) && (
-                <div className="mt-3 border-t border-[#E5E7EB] pt-3">
-                  <div className="flex items-center gap-2 text-xs font-medium text-[#111827]">
-                    <Sparkles className="h-3.5 w-3.5 text-[#D90368]" />
-                    {extracting
-                      ? `Extracting skills from ${resumeName}...`
-                      : `Auto-extracted skills preview (${resumeName}):`}
-                  </div>
-                  {!extracting && extractedSkills.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {extractedSkills.map((skill) => (
-                        <Badge key={skill} variant="default">
-                          {skill}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
           </CardContent>
         </Card>

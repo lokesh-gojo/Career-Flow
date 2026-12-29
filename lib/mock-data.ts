@@ -17,7 +17,7 @@ export const ROLE_METADATA = {
   mode: "Hybrid / In-person",
   location: "Pune / Remote",
   track: "Full-Stack AI",
-  deadlineIso: "2026-12-18T23:59:00+05:30",
+  deadlineIso: "2027-03-31T23:59:00+05:30",
 };
 
 export const TASK_BRIEF: TaskBrief = {
@@ -25,9 +25,9 @@ export const TASK_BRIEF: TaskBrief = {
   track: "Full-Stack AI",
   mode: "Hybrid / In-person",
   location: "Pune / Remote",
-  deadline_iso: "2026-12-18T23:59:00+05:30",
+  deadline_iso: "2027-03-31T23:59:00+05:30",
   estimated_hours: "4–6 hours",
-  starter_repo_url: "https://github.com/careerflow-ai/ledger-reconcile-starter",
+  starter_repo_url: "https://github.com/lokesh-gojo/Career-Flow",
   overview:
     "Implement a resilient transaction ingestion API with atomic database rollbacks, an explainable SQL reconciliation query, and a clean Next.js dashboard displaying real-time ledger anomalies.",
   tech_stack: [

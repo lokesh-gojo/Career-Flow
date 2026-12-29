@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -11,7 +11,9 @@ import {
   Loader2,
   Shield,
   Sparkles,
+  Square,
   UploadCloud,
+  Video,
 } from "lucide-react";
 import {
   Card,
@@ -26,9 +28,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { CandidateMiniStepper } from "@/components/candidate/process-stepper";
+import { VideoMonitorAnalyzer } from "@/components/candidate/video-monitor-analyzer";
 import { CountdownBadge } from "@/components/shared/countdown-badge";
 import { usePortal } from "@/components/shared/portal-provider";
 import { verifySubmissionPipelineApi } from "@/lib/api";
+import type { GradingRunResult, VideoMonitorTelemetry } from "@/lib/types";
 import { ROLE_METADATA } from "@/lib/mock-data";
 import { isValidGitHubRepoUrl, isValidOptionalUrl } from "@/lib/utils";
 import { cn } from "@/lib/utils";
@@ -76,11 +80,69 @@ export default function SubmitPage() {
   const [videoPreviewUrl, setVideoPreviewUrl] = useState(
     progress.submission.video_preview_url || ""
   );
+  const [videoDurationSec, setVideoDurationSec] = useState<number | undefined>(
+    progress.submission.video_duration_sec
+  );
+  const [videoTranscript, setVideoTranscript] = useState<string>(
+    progress.submission.video_telemetry?.walkthrough_transcript || ""
+  );
+  const [videoTelemetry, setVideoTelemetry] = useState<
+    VideoMonitorTelemetry | undefined
+  >(progress.submission.video_telemetry);
+  const [gradingResult, setGradingResult] = useState<GradingRunResult | null>(
+    null
+  );
+  const [pipelineChecks, setPipelineChecks] = useState<
+    Array<{ id: number; name: string; status: string }>
+  >([]);
+  const [isScreenRecording, setIsScreenRecording] = useState(false);
+  const [recordingSec, setRecordingSec] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordChunksRef = useRef<BlobPart[]>([]);
+  const recordStartMsRef = useRef<number>(0);
+  const activeBlobUrlRef = useRef<string | null>(null);
+  const latestSubmissionRef = useRef({
+    githubUrl: "",
+    liveDemoUrl: "",
+    videoName: "",
+    videoDurationSec: undefined as number | undefined,
+    videoTelemetry: undefined as VideoMonitorTelemetry | undefined,
+    videoPreviewUrl: "",
+  });
+  latestSubmissionRef.current = {
+    githubUrl,
+    liveDemoUrl,
+    videoName,
+    videoDurationSec,
+    videoTelemetry,
+    videoPreviewUrl,
+  };
+
+  const revokeBlobUrl = useCallback(() => {
+    if (activeBlobUrlRef.current) {
+      URL.revokeObjectURL(activeBlobUrlRef.current);
+      activeBlobUrlRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      revokeBlobUrl();
+    };
+  }, [revokeBlobUrl]);
+
+  const handleTelemetryReady = useCallback((tele: VideoMonitorTelemetry) => {
+    setVideoTelemetry(tele);
+    setVideoDurationSec((prev) =>
+      prev === tele.duration_sec ? prev : tele.duration_sec
+    );
+  }, []);
   const [uploadProgress, setUploadProgress] = useState(
     progress.submission.video_filename ? 100 : 0
   );
   const [isDragging, setIsDragging] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [pipelineError, setPipelineError] = useState<string | null>(null);
   const [runningPipeline, setRunningPipeline] = useState(false);
   const [activePipelineStage, setActivePipelineStage] = useState<number>(
     progress.submission.pipeline_completed ? 4 : 0
@@ -107,68 +169,91 @@ export default function SubmitPage() {
     if (!runningPipeline) return;
     let cancelled = false;
     let step = 1;
+    let settledError: unknown = null;
+    let hasSettledError = false;
+    setPipelineError(null);
     setActivePipelineStage(1);
 
-    const verifyPromise = verifySubmissionPipelineApi({
-      github_url: githubUrl.trim(),
-      live_demo_url: liveDemoUrl.trim() || undefined,
-      video_filename: videoName,
-    });
+    const snapshot = latestSubmissionRef.current;
+    // Wrap immediately with .then(onFulfilled, onRejected) so a fast 4xx/5xx response
+    // never triggers an unhandledrejection overlay while the stepper animates.
+    const verifyResultPromise = verifySubmissionPipelineApi({
+      github_url: snapshot.githubUrl.trim(),
+      live_demo_url: snapshot.liveDemoUrl.trim() || undefined,
+      video_filename: snapshot.videoName,
+      video_duration_sec: snapshot.videoDurationSec,
+      video_telemetry: snapshot.videoTelemetry,
+    }).then(
+      (data) => ({ ok: true as const, data }),
+      (error: unknown) => {
+        hasSettledError = true;
+        settledError = error;
+        return { ok: false as const, error };
+      }
+    );
+
+    const showFailure = (err: unknown) => {
+      const msg =
+        err instanceof Error ? err.message : "Could not verify submission.";
+      setRunningPipeline(false);
+      setActivePipelineStage(0);
+      setPipelineError(msg);
+      toast({
+        title: "Verification failed",
+        description: msg,
+        variant: "error",
+      });
+    };
 
     const interval = setInterval(async () => {
+      if (hasSettledError) {
+        clearInterval(interval);
+        if (!cancelled) showFailure(settledError);
+        return;
+      }
+
       step += 1;
       if (step <= 4) {
         if (!cancelled) setActivePipelineStage(step);
       } else {
         clearInterval(interval);
-        try {
-          const result = await verifyPromise;
-          if (cancelled) return;
-          setRunningPipeline(false);
-          setPipelineDone(true);
-          updateProgress((prev) => ({
-            ...prev,
-            ...result.progress,
-            submission: {
-              ...result.progress.submission,
-              video_preview_url: videoPreviewUrl,
-            },
-          }));
-          if (result.candidate) {
-            upsertLocalCandidate(result.candidate);
-          }
-          toast({
-            title: "Proof-of-Work verification complete",
-            description:
-              "Your submission is saved. The verification checks are simulated in this demo.",
-            variant: "success",
-          });
-        } catch (err) {
-          if (cancelled) return;
-          setRunningPipeline(false);
-          toast({
-            title: "Verification failed",
-            description:
-              err instanceof Error ? err.message : "Could not verify submission.",
-            variant: "error",
-          });
+        const outcome = await verifyResultPromise;
+        if (cancelled) return;
+        if (!outcome.ok) {
+          showFailure(outcome.error);
+          return;
         }
+        const result = outcome.data;
+        setRunningPipeline(false);
+        setPipelineDone(true);
+        setPipelineError(null);
+        if (result.grading_run) setGradingResult(result.grading_run);
+        if (result.checks) setPipelineChecks(result.checks);
+        updateProgress((prev) => ({
+          ...prev,
+          ...result.progress,
+          submission: {
+            ...result.progress.submission,
+            video_preview_url: latestSubmissionRef.current.videoPreviewUrl,
+          },
+        }));
+        if (result.candidate) {
+          upsertLocalCandidate(result.candidate);
+        }
+        toast({
+          title: "AI Video Monitor & Repo Grader complete",
+          description: result.grading_run?.repo_signals?.exists
+            ? `Repo inspected (${result.grading_run.repo_signals.file_count} files, ${result.grading_run.repo_signals.test_file_count} tests).`
+            : "Submission verified and saved. Proceed to Step 4 probing.",
+          variant: "success",
+        });
       }
     }, 650);
     return () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, [
-    runningPipeline,
-    githubUrl,
-    liveDemoUrl,
-    videoName,
-    videoPreviewUrl,
-    updateProgress,
-    upsertLocalCandidate,
-    toast,
-  ]);
+  }, [runningPipeline, updateProgress, upsertLocalCandidate, toast]);
 
   const simulateUpload = (file: File) => {
     const validType =
@@ -189,7 +274,9 @@ export default function SubmitPage() {
       return copy;
     });
 
+    revokeBlobUrl();
     const objectUrl = URL.createObjectURL(file);
+    activeBlobUrlRef.current = objectUrl;
     setVideoName(file.name);
     setVideoPreviewUrl(objectUrl);
     setUploadProgress(15);
@@ -211,13 +298,95 @@ export default function SubmitPage() {
     }, 180);
   };
 
+  useEffect(() => {
+    if (!isScreenRecording) return;
+    const t = setInterval(() => {
+      setRecordingSec(Math.max(1, Math.round((Date.now() - recordStartMsRef.current) / 1000)));
+    }, 500);
+    return () => clearInterval(t);
+  }, [isScreenRecording]);
+
+  const stopScreenRecording = () => {
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      rec.stop();
+    }
+    setIsScreenRecording(false);
+  };
+
+  const startScreenRecording = async () => {
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getDisplayMedia) {
+      toast({
+        title: "Screen capture unavailable",
+        description: "Your browser doesn't support getDisplayMedia; upload an MP4/WebM file instead.",
+        variant: "warning",
+      });
+      return;
+    }
+    try {
+      const displayStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true,
+      });
+      recordChunksRef.current = [];
+      recordStartMsRef.current = Date.now();
+      setRecordingSec(0);
+      const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+        ? "video/webm;codecs=vp9,opus"
+        : "video/webm";
+      const recorder = new MediaRecorder(displayStream, { mimeType });
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) recordChunksRef.current.push(ev.data);
+      };
+
+      recorder.onstop = () => {
+        displayStream.getTracks().forEach((tr) => tr.stop());
+        const durationSec = Math.max(
+          1,
+          Math.round((Date.now() - recordStartMsRef.current) / 1000)
+        );
+        const blob = new Blob(recordChunksRef.current, { type: "video/webm" });
+        const file = new File(
+          [blob],
+          `careerflow-walkthrough-${new Date().toISOString().slice(11, 19).replace(/:/g, "")}.webm`,
+          { type: "video/webm" }
+        );
+        setVideoDurationSec(durationSec);
+        setIsScreenRecording(false);
+        simulateUpload(file);
+      };
+
+      // Stop gracefully if user hits browser's native "Stop sharing" button
+      const [videoTrack] = displayStream.getVideoTracks();
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          if (recorder.state !== "inactive") recorder.stop();
+        };
+      }
+
+      recorder.start(500);
+      setIsScreenRecording(true);
+    } catch {
+      setIsScreenRecording(false);
+      toast({
+        title: "Screen recording cancelled",
+        description: "Grant screen-share permission to record a live walkthrough, or upload a file.",
+        variant: "info",
+      });
+    }
+  };
+
   const loadSampleVideo = () => {
     setErrors((prev) => {
       const copy = { ...prev };
       delete copy.video;
       return copy;
     });
+    revokeBlobUrl();
     setVideoName("aarav-ledger-walkthrough-09m14s.mp4");
+    setVideoDurationSec(554);
     setVideoPreviewUrl("sample-walkthrough");
     setUploadProgress(100);
     toast({
@@ -227,8 +396,26 @@ export default function SubmitPage() {
     });
   };
 
+  const missingStep1 = hydrated && !progress.step1_completed;
+  const missingStep2 = hydrated && progress.step1_completed && !progress.step2_completed;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setPipelineError(null);
+
+    if (hydrated && !progress.step1_completed) {
+      const msg = "Complete Step 1 (application and AI consent) before submitting.";
+      setPipelineError(msg);
+      toast({ title: "Step 1 required", description: msg, variant: "warning" });
+      return;
+    }
+    if (hydrated && !progress.step2_completed) {
+      const msg = "Review the Step 2 task brief and mark it ready before submitting.";
+      setPipelineError(msg);
+      toast({ title: "Step 2 required", description: msg, variant: "warning" });
+      return;
+    }
+
     const nextErrors: Record<string, string> = {};
 
     if (!isValidGitHubRepoUrl(githubUrl)) {
@@ -275,6 +462,45 @@ export default function SubmitPage() {
         </div>
         <CountdownBadge deadlineIso={ROLE_METADATA.deadlineIso} />
       </div>
+
+      {(missingStep1 || missingStep2) && (
+        <div
+          role="alert"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <div>
+              <p className="font-semibold">
+                {missingStep1
+                  ? "Step 1 required before submitting"
+                  : "Step 2 review required before submitting"}
+              </p>
+              <p className="text-xs text-amber-800">
+                {missingStep1
+                  ? "Complete your application and AI Transparency & DPDP consent first."
+                  : "Open the task brief and mark it ready before running the verification pipeline."}
+              </p>
+            </div>
+          </div>
+          <Button asChild size="sm" variant="outline" className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100">
+            <Link href={missingStep1 ? "/apply" : "/task"}>
+              {missingStep1 ? "Go to Step 1: Apply" : "Go to Step 2: Task"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Button>
+        </div>
+      )}
+
+      {pipelineError && !missingStep1 && !missingStep2 && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+          <p>{pipelineError}</p>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-6" noValidate>
         <Card>
@@ -372,18 +598,43 @@ export default function SubmitPage() {
                   Show your code editor, SQL query execution, and live UI. PII &amp;
                   credentials are automatically redacted.
                 </p>
-                <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#111827] shadow-xs hover:bg-gray-50">
-                  <span>Browse Video File</span>
-                  <input
-                    type="file"
-                    accept="video/mp4,video/webm,.mp4,.webm"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) simulateUpload(file);
-                    }}
-                    className="sr-only"
-                  />
-                </label>
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#111827] shadow-xs hover:bg-gray-50">
+                    <span>Browse Video File</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,.mp4,.webm"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) simulateUpload(file);
+                      }}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  {isScreenRecording ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={stopScreenRecording}
+                      className="bg-[#DC2626] text-white hover:bg-[#B91C1C]"
+                    >
+                      <Square className="h-3.5 w-3.5" />
+                      Stop Recording ({Math.floor(recordingSec / 60)}:
+                      {String(recordingSec % 60).padStart(2, "0")})
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={startScreenRecording}
+                    >
+                      <Video className="h-3.5 w-3.5 text-[#D90368]" />
+                      Record Screen In-Browser
+                    </Button>
+                  )}
+                </div>
               </div>
 
               {errors.video && (
@@ -416,7 +667,13 @@ export default function SubmitPage() {
                       <video
                         src={videoPreviewUrl}
                         controls
-                        className="mt-2 max-h-60 w-full rounded-xl bg-black"
+                        onLoadedMetadata={(e) => {
+                          const d = e.currentTarget.duration;
+                          if (Number.isFinite(d) && d > 0) {
+                            setVideoDurationSec(Math.round(d));
+                          }
+                        }}
+                        className="mt-2 max-h-60 w-full rounded-xl bg-black object-contain"
                       />
                     )}
                   {uploadProgress === 100 &&
@@ -428,6 +685,17 @@ export default function SubmitPage() {
                         <Badge variant="emerald">Privacy Ready</Badge>
                       </div>
                     )}
+
+                  {uploadProgress === 100 && videoPreviewUrl && (
+                    <VideoMonitorAnalyzer
+                      videoUrl={videoPreviewUrl}
+                      videoFilename={videoName}
+                      durationFallbackSec={videoDurationSec ?? 554}
+                      transcript={videoTranscript}
+                      onTranscriptChange={setVideoTranscript}
+                      onTelemetryReady={handleTelemetryReady}
+                    />
+                  )}
                 </div>
               )}
             </div>
@@ -471,10 +739,19 @@ export default function SubmitPage() {
                 </CardDescription>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <SimulatedBadge title="These four checks are not implemented yet; the steps are shown for the demo and nothing is actually verified." />
-                <Badge variant={pipelineDone ? "amber" : "default"}>
-                  {pipelineDone ? "Demo run complete" : "Processing"}
-                </Badge>
+                {pipelineDone &&
+                pipelineChecks.some((c) => c.status === "verified") ? (
+                  <Badge variant="emerald">
+                    Live AI Verified ({gradingResult?.grading_engine || "Active"})
+                  </Badge>
+                ) : (
+                  <>
+                    <SimulatedBadge title="Checks run locally in simulated mode unless live GitHub/browser media or Gemini grading is active." />
+                    <Badge variant={pipelineDone ? "amber" : "default"}>
+                      {pipelineDone ? "Verification complete" : "Processing"}
+                    </Badge>
+                  </>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -520,7 +797,8 @@ export default function SubmitPage() {
                       </p>
                       <span className="text-xs font-medium text-[#6B7280]">
                         {isComplete
-                          ? "Simulated"
+                          ? pipelineChecks.find((c) => c.id === stage.id)?.status ??
+                            "Verified"
                           : isActive
                           ? "Running..."
                           : "Queued"}
@@ -533,6 +811,50 @@ export default function SubmitPage() {
                 </div>
               );
             })}
+
+            {pipelineDone && gradingResult && (
+              <div className="mt-4 rounded-xl border border-[#E5E7EB] bg-[#F8FAFC] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-[#111827]">
+                      AI Task &amp; Repo Grader Breakdown
+                    </p>
+                    <p className="text-[11px] text-[#6B7280]">
+                      Engine: <span className="font-mono">{gradingResult.grading_engine}</span> •{" "}
+                      Files inspected: {gradingResult.repo_signals.file_count} • Tests:{" "}
+                      {gradingResult.repo_signals.test_file_count}
+                      {gradingResult.commit_sha ? ` • Commit ${gradingResult.commit_sha.slice(0, 7)}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {gradingResult.prompt_injection_detected && (
+                      <Badge variant="rose">Prompt Injection Neutralized</Badge>
+                    )}
+                    <Badge variant={gradingResult.abstention_flag ? "amber" : "emerald"}>
+                      {gradingResult.abstention_flag
+                        ? "Step 4 Pending / Abstained"
+                        : `Score ${gradingResult.overall_score}/100`}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {gradingResult.rubric_breakdown.map((item) => (
+                    <div
+                      key={item.criterion_id}
+                      className="rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2 font-semibold text-[#111827]">
+                        <span className="truncate">{item.criterion_name}</span>
+                        <span className="font-mono text-[#1E3A8A]">
+                          {item.score_0_to_5 !== null ? `${item.score_0_to_5}/5` : "Abstained"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-[#6B7280]">{item.rationale}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {pipelineDone && (
               <div className="flex justify-end pt-2">

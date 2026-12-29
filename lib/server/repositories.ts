@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
 import starterTasks from "@/docs/starter-tasks.json";
 import type {
   AdaptiveQuestion,
+  AuditLogEntry,
   BiasWarning,
   CandidatePortalProgress,
   CandidateRecord,
@@ -8,6 +10,7 @@ import type {
   CohortFairnessMetric,
   DimensionScore,
   EmergingSkillCluster,
+  GradingRunResult,
   ProxyVariableToggle,
   RubricCriterion,
   SkillScarcityPoint,
@@ -300,13 +303,64 @@ export function getTaskBrief(track?: string): TaskBrief {
   return mapTaskBriefRow(row);
 }
 
-export function listAdaptiveQuestions(): AdaptiveQuestion[] {
+export function listAdaptiveQuestions(track?: string): AdaptiveQuestion[] {
   const db = getDb();
-  return db
+  const base = db
     .prepare(
       "SELECT id, question, timestamp_ref, context_gap, recommended_duration_sec FROM adaptive_questions ORDER BY sort_order ASC"
     )
     .all() as unknown as AdaptiveQuestion[];
+
+  const t = (track || "").toLowerCase();
+  if (t.includes("python") || t.includes("rag") || t.includes("ai intern")) {
+    const prompts = [
+      {
+        question:
+          "At 02:18 your RAG pipeline returned ranked chunks. Explain the exact hybrid cosine + BM25 scoring code YOU implemented and how chunking overlaps affect recall.",
+        context_gap: "Chunk overlap sizing & score normalization weights were briefly summarized.",
+        timestamp_ref: "02:18",
+      },
+      {
+        question:
+          "At 04:45 your evaluator refused an ungrounded query. Walk through the threshold check YOU wrote that triggers INSUFFICIENT_EVIDENCE instead of hallucinating.",
+        context_gap: "Abstention confidence threshold boundary was skipped in live logs.",
+        timestamp_ref: "04:45",
+      },
+      {
+        question:
+          "At 07:10 you ran pytest evaluation assertions. How did YOU keep fixture embeddings deterministic without calling external paid APIs in CI?",
+        context_gap: "CI test fixture isolation was mentioned without showing the mock/stub layer.",
+        timestamp_ref: "07:10",
+      },
+    ];
+    return base.map((q, idx) => (prompts[idx] ? { ...q, ...prompts[idx] } : q));
+  }
+
+  if (t.includes("data analyst") || t.includes("analytics") || t.includes("sql")) {
+    const prompts = [
+      {
+        question:
+          "At 01:55 you computed the four-fifths adverse impact ratio. Walk through the exact PostgreSQL CTE and division-by-zero guard YOU wrote.",
+        context_gap: "Denominator edge-case handling for zero-applicant cohorts wasn't shown.",
+        timestamp_ref: "01:55",
+      },
+      {
+        question:
+          "At 05:10 you highlighted funnel drop-off across cohorts. Which index or window function did YOU select so weekly cohort aggregations stay fast?",
+        context_gap: "Window frame specification vs GROUP BY rollup tradeoffs weren't discussed.",
+        timestamp_ref: "05:10",
+      },
+      {
+        question:
+          "At 07:40 your report masked college and zip-code columns. How did YOU validate that no downstream view re-exposed indirect proxy variables?",
+        context_gap: "Column-level redaction test assertions weren't run on screen.",
+        timestamp_ref: "07:40",
+      },
+    ];
+    return base.map((q, idx) => (prompts[idx] ? { ...q, ...prompts[idx] } : q));
+  }
+
+  return base;
 }
 
 export function listJobMatches(): CareerFlowJobMatch[] {
@@ -509,5 +563,122 @@ export function listFairnessSnapshot(simulateDrift: boolean): {
     })),
     emergingSkills,
     skillScarcity,
+  };
+}
+
+export function recordAuditLog(input: {
+  actor_role: AuditLogEntry["actor_role"];
+  action: string;
+  target_id: string;
+  previous_value?: string | null;
+  new_value?: string | null;
+  rationale?: string | null;
+}): AuditLogEntry {
+  const entry: AuditLogEntry = {
+    id: `aud-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`,
+    actor_role: input.actor_role,
+    action: input.action,
+    target_id: input.target_id,
+    previous_value: input.previous_value ?? null,
+    new_value: input.new_value ?? null,
+    rationale: input.rationale ?? null,
+    created_at: new Date().toISOString(),
+  };
+  getDb()
+    .prepare(
+      `INSERT INTO audit_logs (
+        id, actor_role, action, target_id, previous_value, new_value, rationale, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      entry.id,
+      entry.actor_role,
+      entry.action,
+      entry.target_id,
+      entry.previous_value,
+      entry.new_value,
+      entry.rationale,
+      entry.created_at
+    );
+  return entry;
+}
+
+export function listAuditLogs(limit = 50): AuditLogEntry[] {
+  return getDb()
+    .prepare(
+      `SELECT id, actor_role, action, target_id, previous_value, new_value, rationale, created_at
+       FROM audit_logs
+       ORDER BY created_at DESC
+       LIMIT ?`
+    )
+    .all(limit) as unknown as AuditLogEntry[];
+}
+
+export function saveGradingRun(run: GradingRunResult): GradingRunResult {
+  getDb()
+    .prepare(
+      `INSERT INTO grading_runs (
+        id, applicant_id, role_track, github_url, commit_sha, live_demo_url,
+        grading_engine, abstention_flag, abstention_reason, overall_score, band,
+        prompt_injection_detected, prompt_injection_notes_json,
+        repo_signals_json, video_monitor_json, rubric_breakdown_json,
+        missing_evidence_json, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        overall_score = excluded.overall_score,
+        band = excluded.band,
+        abstention_flag = excluded.abstention_flag,
+        abstention_reason = excluded.abstention_reason,
+        rubric_breakdown_json = excluded.rubric_breakdown_json`
+    )
+    .run(
+      run.id,
+      run.applicant_id,
+      run.role_track,
+      run.github_url,
+      run.commit_sha,
+      run.live_demo_url,
+      run.grading_engine,
+      run.abstention_flag ? 1 : 0,
+      run.abstention_reason,
+      run.overall_score,
+      run.band,
+      run.prompt_injection_detected ? 1 : 0,
+      JSON.stringify(run.prompt_injection_notes),
+      JSON.stringify(run.repo_signals),
+      JSON.stringify(run.video_monitor),
+      JSON.stringify(run.rubric_breakdown),
+      JSON.stringify(run.missing_evidence),
+      run.created_at
+    );
+  return run;
+}
+
+export function getLatestGradingRun(applicantId: string): GradingRunResult | null {
+  const row = getDb()
+    .prepare(
+      `SELECT * FROM grading_runs WHERE applicant_id = ? ORDER BY created_at DESC LIMIT 1`
+    )
+    .get(applicantId) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    id: String(row.id),
+    applicant_id: row.applicant_id ? String(row.applicant_id) : null,
+    role_track: String(row.role_track),
+    github_url: String(row.github_url),
+    commit_sha: row.commit_sha ? String(row.commit_sha) : null,
+    live_demo_url: row.live_demo_url ? String(row.live_demo_url) : null,
+    grading_engine: String(row.grading_engine) as GradingRunResult["grading_engine"],
+    abstention_flag: Boolean(row.abstention_flag),
+    abstention_reason: row.abstention_reason ? String(row.abstention_reason) : null,
+    overall_score: typeof row.overall_score === "number" ? row.overall_score : null,
+    band: String(row.band) as GradingRunResult["band"],
+    prompt_injection_detected: Boolean(row.prompt_injection_detected),
+    prompt_injection_notes: safeParse(String(row.prompt_injection_notes_json || "[]"), []),
+    repo_signals: safeParse(String(row.repo_signals_json || "{}"), {} as GradingRunResult["repo_signals"]),
+    video_monitor: safeParse(String(row.video_monitor_json || "{}"), {} as GradingRunResult["video_monitor"]),
+    rubric_breakdown: safeParse(String(row.rubric_breakdown_json || "[]"), []),
+    missing_evidence: safeParse(String(row.missing_evidence_json || "[]"), []),
+    created_at: String(row.created_at),
   };
 }

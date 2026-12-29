@@ -1,5 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 import starterTasks from "@/docs/starter-tasks.json";
+import { seedLmsIfEmpty } from "./lms-repositories";
 import {
   ADAPTIVE_QUESTIONS,
   CAREERFLOW_JOB_MATCHES,
@@ -278,5 +279,5 @@ export function seedDatabaseIfEmpty(db: DatabaseSync): void {
   }
 
   // Candidate progress rows are created per session on first use (see /api/progress).
-
+  seedLmsIfEmpty(db);
 }

@@ -28,6 +28,7 @@ import { CountdownBadge } from "@/components/shared/countdown-badge";
 import { usePortal } from "@/components/shared/portal-provider";
 import {
   fetchAllTaskBriefs,
+  fetchEscoSkillListApi,
   fetchTaskBrief,
   lookupEscoSkillApi,
 } from "@/lib/api";
@@ -48,6 +49,23 @@ export default function TaskPage() {
     uri: string;
     source: string;
   } | null>(null);
+  const [escoDirectory, setEscoDirectory] = useState<
+    Array<{ title: string; uri: string; type: string; track?: string }>
+  >([]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchEscoSkillListApi()
+      .then((res) => {
+        if (mounted && Array.isArray(res.results)) {
+          setEscoDirectory(res.results.slice(0, 12));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (progress.applicant_profile.role_track) {
@@ -101,10 +119,14 @@ export default function TaskPage() {
     updateProgress((prev) => ({
       ...prev,
       step2_completed: true,
+      applicant_profile: {
+        ...prev.applicant_profile,
+        role_track: selectedTrack,
+      },
     }));
     toast({
       title: "Task brief & rubric acknowledged",
-      description: "Proceed to Step 3 when your GitHub repo and walkthrough are ready.",
+      description: `Track "${selectedTrack}" saved. Proceed to Step 3 when your GitHub repo and walkthrough are ready.`,
       variant: "success",
     });
     router.push("/submit");
@@ -352,6 +374,45 @@ export default function TaskPage() {
               ))}
             </CardContent>
           </Card>
+
+          {escoDirectory.length > 0 && (
+            <Card className="border-indigo-200/70">
+              <CardHeader>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <CardTitle>Canonical ESCO Taxonomy Index</CardTitle>
+                    <CardDescription>
+                      Live European Commission ESCO skill URIs synchronized with Supabase for cross-track skill normalization.
+                    </CardDescription>
+                  </div>
+                  <Badge variant="indigo">{escoDirectory.length}+ Synced URIs</Badge>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {escoDirectory.map((item) => (
+                    <a
+                      key={item.uri}
+                      href={item.uri}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group rounded-xl border border-[#E5E7EB] bg-white p-3 transition hover:border-[#D90368]/40 hover:bg-[#FCE7F3]/15"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-xs font-semibold text-[#111827] group-hover:text-[#D90368]">
+                          {item.title}
+                        </span>
+                        <ExternalLink className="h-3 w-3 shrink-0 text-[#6B7280]" />
+                      </div>
+                      <p className="mt-1 truncate font-mono text-[10px] text-[#6B7280]">
+                        {item.track || item.type}
+                      </p>
+                    </a>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Button asChild variant="outline">

@@ -4,7 +4,7 @@
     "title": "Build an Idempotent Expense & Ledger Reconciliation Micro-App",
     "track": "Full-Stack Intern",
     "estimated_hours": "2–3 hours",
-    "starter_repo_url": "https://github.com/careerflow-ai/starter-fullstack-ledger",
+    "starter_repo_url": "https://github.com/lokesh-gojo/Career-Flow",
     "overview": "Implement an atomic transaction endpoint with idempotency-key deduplication in PostgreSQL and a clean Next.js + TypeScript UI showing reconciled entries and accessible validation/error states.",
     "tech_stack": ["Next.js App Router", "TypeScript", "Tailwind CSS", "PostgreSQL", "FastAPI / Node API"],
     "deliverables": [
@@ -84,7 +84,7 @@
     "title": "Build a Citation-Grounded Document Q&A & Abstention Evaluator",
     "track": "Python / AI Intern",
     "estimated_hours": "2–3 hours",
-    "starter_repo_url": "https://github.com/careerflow-ai/starter-python-ai-eval",
+    "starter_repo_url": "https://github.com/lokesh-gojo/Career-Flow",
     "overview": "Build a FastAPI service using hybrid retrieval (BM25 + pgvector cosine similarity) that answers questions strictly from source chunks with [doc:line] citations and explicitly outputs INSUFFICIENT_EVIDENCE when grounding fails.",
     "tech_stack": ["Python 3.12", "FastAPI", "PostgreSQL + pgvector", "Pytest", "Structured JSON"],
     "deliverables": [
@@ -164,7 +164,7 @@
     "title": "Cohort Funnel Diagnostics & Four-Fifths Fairness Audit Notebook/App",
     "track": "Data Analyst",
     "estimated_hours": "2–3 hours",
-    "starter_repo_url": "https://github.com/careerflow-ai/starter-data-analyst-audit",
+    "starter_repo_url": "https://github.com/lokesh-gojo/Career-Flow",
     "overview": "Analyze a provided 5,000-row anonymized hiring funnel CSV using SQL + Python to identify stage drop-offs, compute EEOC four-fifths (0.80) adverse impact ratios across cohorts, and surface proxy bias drivers in an interactive report.",
     "tech_stack": ["SQL (DuckDB / PostgreSQL)", "Python (Pandas)", "Recharts / Plotly", "Markdown Report"],
     "deliverables": [

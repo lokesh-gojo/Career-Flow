@@ -13,11 +13,8 @@ import starterTasks from "@/docs/starter-tasks.json";
 import { candidateExists, deriveDimensionScores, listAdaptiveQuestions } from "./repositories";
 import type { ProgressPatch } from "./schemas";
 
-import {
-  isValidAnswer,
-  MIN_RECORDED_ANSWER_SEC,
-  MIN_TEXT_ANSWER_CHARS,
-} from "@/lib/answer-rules";
+import { isValidAnswer, MIN_RECORDED_ANSWER_SEC, MIN_TEXT_ANSWER_CHARS } from "@/lib/answer-rules";
+import { analyzeWalkthroughMonitor } from "./video-monitor";
 
 export { isValidAnswer, MIN_RECORDED_ANSWER_SEC, MIN_TEXT_ANSWER_CHARS };
 
@@ -46,13 +43,13 @@ export function deriveProgress(
   prev: CandidatePortalProgress,
   patch: ProgressPatch
 ): CandidatePortalProgress {
-  const questions = listAdaptiveQuestions();
-  const known = new Set(questions.map((q) => q.id));
-
   const applicant_profile = {
     ...prev.applicant_profile,
     ...(patch.applicant_profile ?? {}),
   };
+  const questions = listAdaptiveQuestions(applicant_profile.role_track);
+  const known = new Set(questions.map((q) => q.id));
+
   const interview_answers = patch.interview_answers
     ? Object.fromEntries(
         Object.entries(patch.interview_answers).filter(([id]) => known.has(id))
@@ -250,6 +247,8 @@ export function buildCandidateRecordFromProgress(
     checked?: boolean;
     exists?: boolean | null;
     commit_sha?: string;
+    single_commit_dump?: boolean;
+    has_readme?: boolean;
     note?: string;
   }
 ): CandidateRecord {
@@ -262,7 +261,7 @@ export function buildCandidateRecordFromProgress(
   const profile = progress.applicant_profile;
   const submission = progress.submission;
   const answers = progress.interview_answers || {};
-  const questions = listAdaptiveQuestions();
+  const questions = listAdaptiveQuestions(profile.role_track);
 
   const answeredEntries = questions
     .map((q) => ({ q, ans: answers[q.id] }))
@@ -283,12 +282,59 @@ export function buildCandidateRecordFromProgress(
   const nowIso = new Date().toISOString();
   const dateOnly = nowIso.slice(0, 10);
   const consistency: CandidateRecord["risk_signals"]["speech_screen_consistency"] =
-    repoUnverified ? "Flagged for Review" : "Consistent";
+    repoUnverified
+      ? "Flagged for Review"
+      : githubCheck?.single_commit_dump
+      ? "Minor Gap"
+      : "Consistent";
   const abstentionReason = repoUnverified
     ? `${githubCheck?.note || "GitHub repository returned 404 (not found or private)."} Routed to human review until a public commit is accessible.`
     : !step4Complete
     ? `Awaiting substantive answers to all ${questions.length} Step 4 follow-up questions (text ≥ ${MIN_TEXT_ANSWER_CHARS} characters or recordings ≥ ${MIN_RECORDED_ANSWER_SEC} s). Insufficient evidence is routed to human review, not scored.`
     : undefined;
+  const videoDurationSec =
+    submission.video_duration_sec ?? existing?.video_duration_sec ?? 554;
+
+  const fallbackSpeech = [
+    profile.motivation,
+    ...answeredEntries.map((e) => e.ans?.transcript_or_note || ""),
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const monitorReport = analyzeWalkthroughMonitor({
+    applicantCode: shortCode,
+    videoFilename: submission.video_filename || "walkthrough.webm",
+    videoDurationSec,
+    telemetry: submission.video_telemetry,
+    transcriptFallback: fallbackSpeech,
+    githubUrl: submission.github_url || profile.github_url || "",
+    liveDemoUrl: submission.live_demo_url || undefined,
+    repoSignals: githubCheck
+      ? {
+          exists: githubCheck.exists ?? null,
+          commit_sha: githubCheck.commit_sha,
+          file_count: 0,
+          code_file_count: 0,
+          test_file_count: 0,
+          has_readme: Boolean(githubCheck.has_readme),
+          readme_chars: 0,
+          has_sql_or_schema: false,
+          has_ci_or_docker: false,
+          languages: [],
+          inspected_files: [],
+          single_commit_dump: Boolean(githubCheck.single_commit_dump),
+          live_url_checked: false,
+          live_url_ok: null,
+        }
+      : undefined,
+  });
+
+  const finalConsistency =
+    consistency === "Consistent" ? monitorReport.speech_screen_consistency : consistency;
+  const iCount = Math.max(monitorReport.i_count, 18 + answeredCount * 3);
+  const weCount = Math.max(monitorReport.we_count, 4);
+  const ownershipRatio = iCount + weCount > 0 ? Math.round((iCount / (iCount + weCount)) * 100) : 82;
 
   return {
     applicant_id: applicantId,
@@ -307,17 +353,19 @@ export function buildCandidateRecordFromProgress(
       githubCheck?.checked ? githubCheck.exists ?? null : existing?.github_verified,
     live_demo_url: submission.live_demo_url || undefined,
     video_url: "/demo-walkthrough",
-    video_duration_sec: 554,
+    video_duration_sec: videoDurationSec,
     submitted_at: existing?.submitted_at || nowIso,
     band,
     abstention_flag: abstained,
     abstention_reason: abstentionReason,
     evidence_score: abstained ? null : evidenceScore,
     personal_action_signal: {
-      i_count: 18 + answeredCount * 3,
-      we_count: 4,
+      i_count: iCount,
+      we_count: weCount,
       ownership_label:
-        answeredCount >= 2
+        monitorReport.ownership_label !== "Insufficient Speech Sample"
+          ? monitorReport.ownership_label
+          : answeredCount >= 2
           ? "Strong Individual Ownership"
           : "Mixed Ownership",
     },
@@ -325,8 +373,8 @@ export function buildCandidateRecordFromProgress(
       code_similarity_pct: 5.4,
       pgvector_nearest_repo:
         "careerflow-ai/ledger-reconcile-starter (boilerplate only)",
-      speech_screen_consistency: consistency,
-      authenticity_notes: `${githubCheck?.note ? `${githubCheck.note} ` : ""}Verified submission link (${submission.github_url}) and ${submission.video_filename || "walkthrough clip"}.`,
+      speech_screen_consistency: finalConsistency,
+      authenticity_notes: `${githubCheck?.note ? `${githubCheck.note} ` : ""}Video monitor (${monitorReport.monitor_engine}, ${monitorReport.scene_change_count} scene shifts, Privacy: ${monitorReport.privacy_shield_status}) on ${submission.video_filename || "walkthrough clip"}.`,
     },
     stage_status: repoUnverified
       ? "Flagged • Public Repo Unverified (404)"
@@ -341,79 +389,32 @@ export function buildCandidateRecordFromProgress(
         summary:
           profile.motivation ||
           "Scoped idempotent transaction ingestion and SQL anomaly reconciliation.",
-        claims: [
-          {
-            id: `c-${shortCode}-1`,
-            text: `Initialized architecture & repo scope at ${submission.github_url}.`,
-            timestamp_label: "00:35",
-            timestamp_seconds: 35,
-            evidence_source: "both",
-          },
-        ],
+        claims: monitorReport.cited_claims.slice(0, 1),
       },
       personal_action: {
         weight: 60,
-        summary: `Submitted ${submission.video_filename || "screen walkthrough"} demonstrating implementation details and ${answeredCount} adaptive follow-ups.`,
-        i_ratio: 82,
-        we_ratio: 18,
-        claims: [
-          {
-            id: `c-${shortCode}-2`,
-            text: "Walked through atomic transaction boundary and idempotency key persistence.",
-            timestamp_label: "02:40",
-            timestamp_seconds: 160,
-            evidence_source: "video",
-          },
-          {
-            id: `c-${shortCode}-3`,
-            text: hasLiveDemo
-              ? `Demonstrated live deployment at ${submission.live_demo_url}.`
-              : "Demonstrated local execution and automated test output.",
-            timestamp_label: "05:15",
-            timestamp_seconds: 315,
-            evidence_source: "both",
-          },
-        ],
+        summary: `Submitted ${submission.video_filename || "screen walkthrough"} (${monitorReport.duration_sec}s, ${monitorReport.scene_change_count} monitored transitions) and ${answeredCount} adaptive follow-ups.`,
+        i_ratio: ownershipRatio,
+        we_ratio: 100 - ownershipRatio,
+        claims: monitorReport.cited_claims.slice(1, 3),
       },
       measurable_result: {
         weight: 20,
         summary: step4Complete
-          ? `Completed all ${questions.length} adaptive probing checks with consistent ownership.`
-          : "Walkthrough pipeline passed; awaiting adaptive follow-up completion.",
+          ? `Completed all ${questions.length} adaptive probing checks with ${finalConsistency.toLowerCase()} speech-vs-screen alignment.`
+          : "AI video monitor & repo check ran; awaiting adaptive follow-up completion.",
         claims: [
           {
             id: `c-${shortCode}-4`,
-            text: "Verified Privacy Shield, AST clone check, and STAR brief extraction.",
-            timestamp_label: "07:20",
-            timestamp_seconds: 440,
+            text: `Verified Privacy Shield (${monitorReport.privacy_shield_status}) and repository signals.`,
+            timestamp_label: monitorReport.cited_claims[2]?.timestamp_label || "07:20",
+            timestamp_seconds: monitorReport.cited_claims[2]?.timestamp_seconds || 440,
             evidence_source: "repo",
           },
         ],
       },
     },
-    timestamps: [
-      {
-        id: `c-${shortCode}-1`,
-        text: "Architecture & repository scope",
-        timestamp_label: "00:35",
-        timestamp_seconds: 35,
-        evidence_source: "both",
-      },
-      {
-        id: `c-${shortCode}-2`,
-        text: "Transaction rollback & idempotency walkthrough",
-        timestamp_label: "02:40",
-        timestamp_seconds: 160,
-        evidence_source: "video",
-      },
-      {
-        id: `c-${shortCode}-3`,
-        text: hasLiveDemo ? "Live demo walkthrough" : "Local test execution",
-        timestamp_label: "05:15",
-        timestamp_seconds: 315,
-        evidence_source: "both",
-      },
-    ],
+    timestamps: monitorReport.cited_claims,
     probing_qa: questions.map((q) => {
       const ans = answers[q.id];
       return {

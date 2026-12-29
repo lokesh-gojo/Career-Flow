@@ -239,6 +239,8 @@ export interface CandidatePortalProgress {
     live_demo_url: string;
     video_filename: string;
     video_preview_url: string;
+    video_duration_sec?: number;
+    video_telemetry?: VideoMonitorTelemetry;
     pipeline_completed: boolean;
   };
   interview_answers: Record<
@@ -250,4 +252,107 @@ export interface CandidatePortalProgress {
       recorded: boolean;
     }
   >;
+}
+
+export interface VideoMonitorTelemetry {
+  duration_sec: number;
+  resolution?: string;
+  has_audio_track?: boolean;
+  speech_activity_pct?: number;
+  scene_change_count?: number;
+  keyframe_timestamps?: number[];
+  walkthrough_transcript?: string;
+  privacy_warnings?: string[];
+  monitor_engine: "browser-media-analyzer" | "sample-walkthrough";
+}
+
+export interface RubricCriterionGrade {
+  criterion_id: string;
+  criterion_name: string;
+  category: "Must-Have" | "Nice-to-Have";
+  weight: number;
+  score_0_to_5: number | null;
+  evidence_citations: string[];
+  rationale: string;
+}
+
+export interface RepoSignalsSummary {
+  exists: boolean | null;
+  default_branch?: string;
+  commit_sha?: string;
+  file_count: number;
+  code_file_count: number;
+  test_file_count: number;
+  has_readme: boolean;
+  readme_chars: number;
+  has_sql_or_schema: boolean;
+  has_ci_or_docker: boolean;
+  languages: string[];
+  inspected_files: string[];
+  single_commit_dump: boolean;
+  live_url_checked: boolean;
+  live_url_ok: boolean | null;
+  live_url_status?: number;
+}
+
+export interface VideoMonitorReport {
+  monitor_engine: string;
+  duration_sec: number;
+  resolution?: string;
+  scene_change_count: number;
+  keyframe_timestamps_sec: number[];
+  i_count: number;
+  we_count: number;
+  i_ratio: number;
+  we_ratio: number;
+  ownership_label:
+    | "Strong Individual Ownership"
+    | "Mixed Ownership"
+    | "Insufficient Speech Sample";
+  speech_screen_consistency: "Consistent" | "Minor Gap" | "Flagged for Review";
+  privacy_shield_status: "Clean" | "Redaction Recommended";
+  privacy_findings: string[];
+  biometrics_excluded: true;
+  cited_claims: TimestampClaim[];
+  ai_star_summary?: {
+    situation_task: string;
+    personal_action: string;
+    measurable_result: string;
+  };
+}
+
+export interface GradingRunResult {
+  id: string;
+  applicant_id: string | null;
+  role_track: string;
+  github_url: string;
+  commit_sha: string | null;
+  live_demo_url: string | null;
+  grading_engine:
+    | "gemini-3.5-flash-lite"
+    | "gemini-3-flash-preview"
+    | "gemini-2.5-flash"
+    | "deterministic-repo-grader-v1";
+  abstention_flag: boolean;
+  abstention_reason: string | null;
+  overall_score: number | null;
+  band: CandidateBand;
+  prompt_injection_detected: boolean;
+  prompt_injection_notes: string[];
+  repo_signals: RepoSignalsSummary;
+  video_monitor: VideoMonitorReport;
+  rubric_breakdown: RubricCriterionGrade[];
+  missing_evidence: string[];
+  created_at: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actor_role: "recruiter" | "candidate" | "system";
+  action: string;
+  target_id: string;
+  previous_value: string | null;
+  new_value: string | null;
+  rationale: string | null;
+  created_at: string;
 }

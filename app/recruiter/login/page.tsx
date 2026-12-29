@@ -18,6 +18,7 @@ function safeNext(next: string | null): string {
 
 function LoginForm() {
   const searchParams = useSearchParams();
+  const [reviewer, setReviewer] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -27,7 +28,7 @@ function LoginForm() {
     setError("");
     setSubmitting(true);
     try {
-      await recruiterLogin(password);
+      await recruiterLogin(password, reviewer);
       // Full navigation so the router doesn't reuse its cached login redirect.
       window.location.assign(safeNext(searchParams.get("next")));
     } catch (err) {
@@ -62,6 +63,20 @@ function LoginForm() {
       </div>
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+        <div>
+          <label htmlFor="recruiter-reviewer" className="text-sm font-medium text-[#111827]">
+            Reviewer name or email (for audit trail)
+          </label>
+          <Input
+            id="recruiter-reviewer"
+            type="text"
+            autoComplete="username"
+            placeholder="e.g., ananya.sharma@company.com"
+            value={reviewer}
+            onChange={(e) => setReviewer(e.target.value)}
+            className="mt-1.5"
+          />
+        </div>
         <div>
           <label htmlFor="recruiter-password" className="text-sm font-medium text-[#111827]">
             Recruiter password

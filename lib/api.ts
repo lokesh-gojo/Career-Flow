@@ -1,16 +1,19 @@
 import type {
   AdaptiveQuestion,
+  AuditLogEntry,
   BiasWarning,
   CandidatePortalProgress,
   CandidateRecord,
   CareerFlowJobMatch,
   CohortFairnessMetric,
   EmergingSkillCluster,
+  GradingRunResult,
   ProxyVariableToggle,
   RecruiterDecision,
   RubricCriterion,
   SkillScarcityPoint,
   TaskBrief,
+  VideoMonitorTelemetry,
 } from "./types";
 
 export class ApiError extends Error {
@@ -36,11 +39,11 @@ async function apiJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
   return data;
 }
 
-export async function recruiterLogin(password: string): Promise<void> {
+export async function recruiterLogin(password: string, reviewer?: string): Promise<void> {
   await apiJson("/api/auth/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ password }),
+    body: JSON.stringify({ password, reviewer: reviewer?.trim() || undefined }),
   });
 }
 
@@ -67,8 +70,9 @@ export async function fetchAllTaskBriefs(): Promise<TaskBrief[]> {
   return apiJson<TaskBrief[]>("/api/task?all=true");
 }
 
-export async function fetchAdaptiveQuestions(): Promise<AdaptiveQuestion[]> {
-  return apiJson<AdaptiveQuestion[]>("/api/interview/questions");
+export async function fetchAdaptiveQuestions(track?: string): Promise<AdaptiveQuestion[]> {
+  const qs = track ? `?track=${encodeURIComponent(track)}` : "";
+  return apiJson<AdaptiveQuestion[]>(`/api/interview/questions${qs}`);
 }
 
 export async function fetchCandidates(blind = false): Promise<CandidateRecord[]> {
@@ -109,9 +113,22 @@ export async function syncLiveCareerFlowMatches(skills?: string[]): Promise<{
 export async function lookupEscoSkillApi(query: string): Promise<{
   query: string;
   source: string;
-  results: Array<{ title: string; uri: string; type: string }>;
+  results: Array<{ title: string; uri: string; type: string; track?: string }>;
 }> {
   return apiJson(`/api/skills/esco?q=${encodeURIComponent(query)}`);
+}
+
+export async function fetchEscoSkillListApi(track?: string): Promise<{
+  query: string;
+  source: string;
+  results: Array<{ title: string; uri: string; type: string; track?: string }>;
+}> {
+  const qs = track ? `?track=${encodeURIComponent(track)}` : "?list=true";
+  return apiJson(`/api/skills/esco${qs}`);
+}
+
+export async function fetchAuditLogsApi(limit = 30): Promise<AuditLogEntry[]> {
+  return apiJson<AuditLogEntry[]>(`/api/audit?limit=${limit}`);
 }
 
 export async function submitRecruiterDecision(payload: {
@@ -168,16 +185,48 @@ export async function verifySubmissionPipelineApi(payload: {
   github_url: string;
   live_demo_url?: string;
   video_filename: string;
+  video_duration_sec?: number;
+  video_telemetry?: VideoMonitorTelemetry;
 }): Promise<{
   ok: boolean;
   progress: CandidatePortalProgress;
   candidate: CandidateRecord;
+  grading_run?: GradingRunResult;
+  checks?: Array<{ id: number; name: string; status: string }>;
 }> {
   return apiJson("/api/submissions/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+}
+
+export async function runAiGraderApi(payload: {
+  applicant_id?: string;
+  github_url: string;
+  live_demo_url?: string;
+  role_track?: string;
+  video_duration_sec?: number;
+  video_telemetry?: VideoMonitorTelemetry;
+}): Promise<{ ok: boolean; grading_run: GradingRunResult }> {
+  return apiJson("/api/grader/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchLatestGradingRunApi(
+  applicantId: string
+): Promise<GradingRunResult | null> {
+  try {
+    return await apiJson<GradingRunResult>(
+      `/api/grader/run?applicant_id=${encodeURIComponent(applicantId)}`
+    );
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
 }
 
 export async function fetchRubricDraftApi(): Promise<{

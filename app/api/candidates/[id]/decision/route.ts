@@ -2,8 +2,8 @@ import { requireRecruiter } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
 import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
 import { isBlindRequest, redactCandidate } from "@/lib/server/redact";
-import { getCandidateById } from "@/lib/server/repositories";
-import { syncCandidateToSupabase } from "@/lib/server/supabase";
+import { getCandidateById, recordAuditLog } from "@/lib/server/repositories";
+import { syncAuditLogToSupabase, syncCandidateToSupabase } from "@/lib/server/supabase";
 import { DecisionSchema } from "@/lib/server/schemas";
 import type { RecruiterDecision } from "@/lib/types";
 
@@ -21,7 +21,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   return handle(async () => {
-    requireRecruiter(request);
+    const actor = requireRecruiter(request);
     const { id } = await context.params;
     const body = await readJson(request, DecisionSchema);
     const candidate = getCandidateById(id);
@@ -53,6 +53,15 @@ export async function PATCH(
     const updated = getCandidateById(id);
     if (updated) {
       await syncCandidateToSupabase(updated);
+      const entry = recordAuditLog({
+        actor_role: "recruiter",
+        action: isOverride ? "RECRUITER_BAND_OVERRIDE" : "RECRUITER_DECISION",
+        target_id: id,
+        previous_value: candidate.recruiter_decision,
+        new_value: body.decision,
+        rationale: `[Reviewer: ${actor}]${note ? ` ${note}` : ""}`,
+      });
+      await syncAuditLogToSupabase(entry);
     }
     return jsonOk({
       ok: true,

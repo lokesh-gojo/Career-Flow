@@ -32,10 +32,35 @@ export const ProgressPatchSchema = z.object({
 });
 export type ProgressPatch = z.infer<typeof ProgressPatchSchema>;
 
+export const VideoTelemetrySchema = z
+  .object({
+    duration_sec: z.number().int().min(1).max(7200),
+    resolution: shortText(40).optional(),
+    has_audio_track: z.boolean().optional(),
+    speech_activity_pct: z.number().min(0).max(100).optional(),
+    scene_change_count: z.number().int().min(0).max(500).optional(),
+    keyframe_timestamps: z.array(z.number().int().min(0).max(7200)).max(24).optional(),
+    walkthrough_transcript: shortText(15000).optional(),
+    privacy_warnings: z.array(shortText(200)).max(20).optional(),
+    monitor_engine: z.enum(["browser-media-analyzer", "sample-walkthrough"]),
+  })
+  .optional();
+
 export const SubmissionSchema = z.object({
   github_url: shortText(300),
   live_demo_url: shortText(300).optional(),
   video_filename: shortText(200).regex(/\.(mp4|webm)$/i, "Walkthrough must be an MP4 or WebM file."),
+  video_duration_sec: z.number().int().min(1).max(7200).optional(),
+  video_telemetry: VideoTelemetrySchema,
+});
+
+export const GraderRunSchema = z.object({
+  applicant_id: shortText(60).optional(),
+  github_url: shortText(300),
+  live_demo_url: shortText(300).optional(),
+  role_track: shortText(80).default("Full-Stack AI"),
+  video_duration_sec: z.number().int().min(1).max(7200).optional(),
+  video_telemetry: VideoTelemetrySchema,
 });
 
 export const RubricCriterionSchema = z.object({

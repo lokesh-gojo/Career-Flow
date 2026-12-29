@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { isValidOptionalUrl } from "@/lib/utils";
 import { getDb } from "./db";
 import { isSupabaseConfigured, supabaseUpsert, toSupabaseJobMatchRow } from "./supabase";
 import type { CareerFlowJobMatch } from "@/lib/types";
@@ -12,17 +13,29 @@ const TECH_KEYWORDS = [
   "node.js",
   "python",
   "fastapi",
+  "django",
+  "flask",
   "postgresql",
   "postgres",
   "sql",
+  "redis",
+  "graphql",
   "docker",
   "kubernetes",
+  "git",
+  "linux",
+  "ci/cd",
   "ai",
   "ml",
   "llm",
   "rag",
+  "pytorch",
+  "tensorflow",
+  "pandas",
   "data",
   "pytest",
+  "vitest",
+  "playwright",
   "tailwind",
   "aws",
   "api",
@@ -82,7 +95,7 @@ function computeHybridScore(
   );
 
   return {
-    matched: matched.length > 0 ? matched : jobSkills.slice(0, 2),
+    matched,
     missing: missing.slice(0, 3),
     hybrid_score: {
       semantic: semanticScore,
@@ -92,6 +105,14 @@ function computeHybridScore(
       total,
     },
   };
+}
+
+function normalizeDedupText(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/\b(inc|llc|ltd|corp|gmbh|pvt|limited)\b\.?/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 interface RemotiveJob {
@@ -118,16 +139,46 @@ interface ArbeitnowJob {
   tags?: string[];
 }
 
+interface JobicyJob {
+  id?: number;
+  url?: string;
+  jobTitle?: string;
+  companyName?: string;
+  jobGeo?: string;
+  jobType?: string[];
+  annualSalaryMin?: string;
+  annualSalaryMax?: string;
+  salaryCurrency?: string;
+  pubDate?: string;
+  jobExcerpt?: string;
+  jobDescription?: string;
+  jobIndustry?: string[];
+}
+
+export interface ProviderSyncStatus {
+  ok: boolean;
+  count: number;
+  error?: string;
+}
+
 export async function syncLiveJobsFromPublicApis(
   candidateSkills: string[] = ["TypeScript", "Next.js", "PostgreSQL", "Python", "FastAPI", "SQL", "Docker"]
 ): Promise<{
   synced: number;
+  duplicates_removed: number;
   sources: Record<string, number>;
+  provider_status: Record<string, ProviderSyncStatus>;
   jobs: CareerFlowJobMatch[];
 }> {
   const collected: CareerFlowJobMatch[] = [];
   const seenHashes = new Set<string>();
-  const sources: Record<string, number> = { remotive: 0, arbeitnow: 0 };
+  const sources: Record<string, number> = { remotive: 0, arbeitnow: 0, jobicy: 0 };
+  const providerStatus: Record<string, ProviderSyncStatus> = {
+    remotive: { ok: false, count: 0 },
+    arbeitnow: { ok: false, count: 0 },
+    jobicy: { ok: false, count: 0 },
+  };
+  let duplicatesRemoved = 0;
   const nowMs = Date.now();
   const nowStamp = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
@@ -143,16 +194,23 @@ export async function syncLiveJobsFromPublicApis(
     tags: string[],
     publishedMs: number
   ) => {
+    if (!title?.trim() || !company?.trim()) return;
     if (!ENGINEERING_TITLE_RE.test(title)) return;
-    const dedupKey = `${title.trim().toLowerCase()}::${company.trim().toLowerCase()}`;
+    if (!sourceUrl?.trim() || !isValidOptionalUrl(sourceUrl.trim())) return;
+    const dedupKey = `${normalizeDedupText(title)}::${normalizeDedupText(company)}`;
     const hash = crypto.createHash("sha256").update(dedupKey).digest("hex").slice(0, 16);
-    if (seenHashes.has(hash)) return;
+    if (seenHashes.has(hash)) {
+      duplicatesRemoved += 1;
+      return;
+    }
     seenHashes.add(hash);
 
     const jobSkills = extractTechTags(`${title} ${stripHtml(description)}`, tags);
     if (jobSkills.length === 0) return;
 
-    const daysOld = Math.max(0, Math.floor((nowMs - publishedMs) / (1000 * 60 * 60 * 24)));
+    const safePublishedMs =
+      Number.isFinite(publishedMs) && publishedMs > 0 ? publishedMs : nowMs;
+    const daysOld = Math.max(0, Math.floor((nowMs - safePublishedMs) / (1000 * 60 * 60 * 24)));
     const { matched, missing, hybrid_score } = computeHybridScore(
       jobSkills,
       candidateSkills,
@@ -165,8 +223,8 @@ export async function syncLiveJobsFromPublicApis(
 
     collected.push({
       id: `live-${provider}-${hash}`,
-      title,
-      company,
+      title: title.trim(),
+      company: company.trim(),
       location: location || "Remote",
       mode,
       salary_range: salary || "Competitive / Not disclosed",
@@ -176,24 +234,30 @@ export async function syncLiveJobsFromPublicApis(
       missing_skills: missing,
       verification_status: "Retrieved",
       source_provider: provider,
-      source_url: sourceUrl,
+      source_url: sourceUrl.trim(),
       last_verified: nowStamp,
     });
     sources[provider] = (sources[provider] ?? 0) + 1;
+    if (providerStatus[provider]) providerStatus[provider].count += 1;
   };
 
-  const [remotiveRes, arbeitnowRes] = await Promise.allSettled([
+  const [remotiveRes, arbeitnowRes, jobicyRes] = await Promise.allSettled([
     fetch("https://remotive.com/api/remote-jobs?category=software-dev&limit=20", {
       signal: AbortSignal.timeout(7000),
       headers: { Accept: "application/json" },
-    }).then((r) => (r.ok ? r.json() : null)),
+    }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
     fetch("https://www.arbeitnow.com/api/job-board-api", {
       signal: AbortSignal.timeout(7000),
       headers: { Accept: "application/json" },
-    }).then((r) => (r.ok ? r.json() : null)),
+    }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
+    fetch("https://jobicy.com/api/v2/remote-jobs?count=15&tag=dev", {
+      signal: AbortSignal.timeout(7000),
+      headers: { Accept: "application/json" },
+    }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`)))),
   ]);
 
   if (remotiveRes.status === "fulfilled" && remotiveRes.value?.jobs) {
+    providerStatus.remotive.ok = true;
     for (const j of (remotiveRes.value.jobs as RemotiveJob[]).slice(0, 15)) {
       addJob(
         "remotive",
@@ -208,9 +272,13 @@ export async function syncLiveJobsFromPublicApis(
         j.publication_date ? Date.parse(j.publication_date) : nowMs
       );
     }
+  } else if (remotiveRes.status === "rejected") {
+    providerStatus.remotive.error =
+      remotiveRes.reason instanceof Error ? remotiveRes.reason.message : "Failed";
   }
 
   if (arbeitnowRes.status === "fulfilled" && arbeitnowRes.value?.data) {
+    providerStatus.arbeitnow.ok = true;
     for (const j of (arbeitnowRes.value.data as ArbeitnowJob[]).slice(0, 35)) {
       addJob(
         "arbeitnow",
@@ -225,6 +293,34 @@ export async function syncLiveJobsFromPublicApis(
         j.created_at ? j.created_at * 1000 : nowMs
       );
     }
+  } else if (arbeitnowRes.status === "rejected") {
+    providerStatus.arbeitnow.error =
+      arbeitnowRes.reason instanceof Error ? arbeitnowRes.reason.message : "Failed";
+  }
+
+  if (jobicyRes.status === "fulfilled" && Array.isArray(jobicyRes.value?.jobs)) {
+    providerStatus.jobicy.ok = true;
+    for (const j of (jobicyRes.value.jobs as JobicyJob[]).slice(0, 15)) {
+      const salary =
+        j.annualSalaryMin && j.annualSalaryMax
+          ? `${j.salaryCurrency || "$"}${j.annualSalaryMin}–${j.annualSalaryMax}`
+          : "Not disclosed";
+      addJob(
+        "jobicy",
+        j.jobTitle || "",
+        j.companyName || "",
+        j.jobGeo || "Remote (Global)",
+        "Remote",
+        salary,
+        j.url || "",
+        j.jobDescription || j.jobExcerpt || "",
+        j.jobIndustry || [],
+        j.pubDate ? Date.parse(j.pubDate) : nowMs
+      );
+    }
+  } else if (jobicyRes.status === "rejected") {
+    providerStatus.jobicy.error =
+      jobicyRes.reason instanceof Error ? jobicyRes.reason.message : "Failed";
   }
 
   const topJobs = collected
@@ -283,7 +379,9 @@ export async function syncLiveJobsFromPublicApis(
 
   return {
     synced: topJobs.length,
+    duplicates_removed: duplicatesRemoved,
     sources,
+    provider_status: providerStatus,
     jobs: topJobs,
   };
 }

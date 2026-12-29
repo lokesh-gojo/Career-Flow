@@ -4,6 +4,9 @@ export interface GitHubVerificationResult {
   commit_sha?: string;
   default_branch?: string;
   language?: string | null;
+  recent_commits_count?: number;
+  has_readme?: boolean;
+  single_commit_dump?: boolean;
   note: string;
 }
 
@@ -49,10 +52,11 @@ export async function verifyGitHubRepository(
       headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
     }
 
-    const repoRes = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
-      { headers, signal: AbortSignal.timeout(4500) }
-    );
+    const baseRepoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    const repoRes = await fetch(baseRepoUrl, {
+      headers,
+      signal: AbortSignal.timeout(4500),
+    });
 
     if (repoRes.status === 404) {
       return {
@@ -75,17 +79,48 @@ export async function verifyGitHubRepository(
     };
     const branch = repoJson.default_branch || "main";
 
-    const commitRes = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(branch)}`,
-      { headers, signal: AbortSignal.timeout(4500) }
-    );
+    const [commitsRes, readmeRes] = await Promise.allSettled([
+      fetch(
+        `${baseRepoUrl}/commits?sha=${encodeURIComponent(branch)}&per_page=10`,
+        { headers, signal: AbortSignal.timeout(4500) }
+      ),
+      fetch(`${baseRepoUrl}/readme`, {
+        method: "HEAD",
+        headers,
+        signal: AbortSignal.timeout(3500),
+      }),
+    ]);
 
     let commitSha: string | undefined;
-    if (commitRes.ok) {
-      const commitJson = (await commitRes.json()) as { sha?: string };
-      if (commitJson.sha && /^[a-f0-9]{40}$/i.test(commitJson.sha)) {
-        commitSha = commitJson.sha;
+    let recentCommitsCount = 0;
+    let singleCommitDump = false;
+
+    if (commitsRes.status === "fulfilled" && commitsRes.value.ok) {
+      const commitsJson = (await commitsRes.value.json()) as Array<{
+        sha?: string;
+      }>;
+      if (Array.isArray(commitsJson) && commitsJson.length > 0) {
+        recentCommitsCount = commitsJson.length;
+        singleCommitDump = recentCommitsCount === 1;
+        const headSha = commitsJson[0]?.sha;
+        if (headSha && /^[a-f0-9]{40}$/i.test(headSha)) {
+          commitSha = headSha;
+        }
       }
+    }
+
+    const hasReadme =
+      readmeRes.status === "fulfilled" ? readmeRes.value.ok : undefined;
+
+    const details: string[] = [];
+    if (commitSha) details.push(`frozen at commit ${commitSha.slice(0, 7)}`);
+    if (recentCommitsCount > 0) {
+      details.push(
+        `${recentCommitsCount}${recentCommitsCount === 10 ? "+" : ""} recent commits`
+      );
+    }
+    if (hasReadme !== undefined) {
+      details.push(hasReadme ? "README present" : "no README");
     }
 
     return {
@@ -94,9 +129,12 @@ export async function verifyGitHubRepository(
       commit_sha: commitSha,
       default_branch: branch,
       language: repoJson.language ?? null,
-      note: commitSha
-        ? `Verified public GitHub repo (${owner}/${repo}) frozen at commit ${commitSha.slice(0, 7)}.`
-        : `Verified public GitHub repo (${owner}/${repo}) on branch ${branch}.`,
+      recent_commits_count: recentCommitsCount || undefined,
+      has_readme: hasReadme,
+      single_commit_dump: singleCommitDump,
+      note: `Verified public GitHub repo (${owner}/${repo}, branch ${branch}${
+        details.length ? `: ${details.join(", ")}` : ""
+      }).`,
     };
   } catch {
     return {

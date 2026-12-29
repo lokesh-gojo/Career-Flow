@@ -49,6 +49,12 @@ export function Footer() {
             <Link href="/task" className="hover:text-gray-300">
               Fair Rubric
             </Link>
+            <Link href="/lms" className="hover:text-gray-300">
+              Acadex LMS
+            </Link>
+            <Link href="/glossary" className="hover:text-gray-300">
+              Glossary (49 Terms)
+            </Link>
             <Link href="/candidate/dashboard" className="hover:text-gray-300">
               Growth &amp; Job Matches
             </Link>

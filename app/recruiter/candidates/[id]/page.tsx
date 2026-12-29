@@ -9,10 +9,12 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   ExternalLink,
   EyeOff,
   FileCode2,
   Play,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
@@ -44,9 +46,15 @@ import {
 } from "@/components/ui/accordion";
 import { CitedVideoPlayer } from "@/components/recruiter/cited-video-player";
 import { usePortal } from "@/components/shared/portal-provider";
-import { fetchCandidateById, submitRecruiterDecision } from "@/lib/api";
+import {
+  fetchCandidateById,
+  fetchLatestGradingRunApi,
+  runAiGraderApi,
+  submitRecruiterDecision,
+} from "@/lib/api";
 import type {
   CandidateRecord,
+  GradingRunResult,
   RecruiterDecision,
   TimestampClaim,
 } from "@/lib/types";
@@ -118,6 +126,52 @@ export default function CandidateReviewDetailPage() {
   const [overrideNote, setOverrideNote] = useState(
     candidate?.override_note || ""
   );
+  const [gradingRun, setGradingRun] = useState<GradingRunResult | null>(null);
+  const [runningGrader, setRunningGrader] = useState(false);
+
+  useEffect(() => {
+    if (!candidate?.applicant_id) return;
+    let active = true;
+    fetchLatestGradingRunApi(candidate.applicant_id)
+      .then((run) => {
+        if (active) setGradingRun(run);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [candidate?.applicant_id]);
+
+  const handleRunAiGrader = async () => {
+    if (!candidate) return;
+    setRunningGrader(true);
+    try {
+      const res = await runAiGraderApi({
+        applicant_id: candidate.applicant_id,
+        github_url: candidate.github_url,
+        live_demo_url: candidate.live_demo_url,
+        role_track: candidate.role_track,
+        video_duration_sec: candidate.video_duration_sec,
+      });
+      setGradingRun(res.grading_run);
+      const refreshed = await fetchCandidateById(candidate.applicant_id, proxyBlind);
+      if (refreshed) upsertLocalCandidate(refreshed);
+      toast({
+        title: "AI Task & Repo Grader completed",
+        description: `Engine: ${res.grading_run.grading_engine} • Files inspected: ${res.grading_run.repo_signals.file_count} • Tests: ${res.grading_run.repo_signals.test_file_count}`,
+        variant: "success",
+      });
+    } catch (err) {
+      toast({
+        title: "AI Grader error",
+        description:
+          err instanceof Error ? err.message : "Could not grade repository.",
+        variant: "error",
+      });
+    } finally {
+      setRunningGrader(false);
+    }
+  };
   const [overrideError, setOverrideError] = useState("");
   const [savingDecision, setSavingDecision] = useState(false);
 
@@ -741,6 +795,93 @@ export default function CandidateReviewDetailPage() {
           </CardContent>
         </Card>
       )}
+
+      {/* AI Task & Repo Grader + Walkthrough Monitor Card */}
+      <Card className="mt-6 border-indigo-200/80">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-[#1E3A8A]">
+                <Cpu className="h-4 w-4" />
+              </div>
+              <div>
+                <CardTitle>AI Task &amp; Repo Grader + Video Monitor</CardTitle>
+                <CardDescription>
+                  Automated rubric scoring with file citations, prompt-injection scanning, and non-biometric walkthrough signals.
+                </CardDescription>
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={runningGrader}
+              onClick={handleRunAiGrader}
+            >
+              <RefreshCw className={cn("h-3.5 w-3.5", runningGrader && "animate-spin")} />
+              {runningGrader ? "Grading Repo & Video..." : gradingRun ? "Re-Run AI Grader" : "Run AI Repo Grader"}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {gradingRun ? (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Badge variant="indigo">{gradingRun.grading_engine}</Badge>
+                <Badge variant={gradingRun.repo_signals.exists === false ? "rose" : "emerald"}>
+                  Repo Files: {gradingRun.repo_signals.file_count} ({gradingRun.repo_signals.test_file_count} tests)
+                </Badge>
+                <Badge variant={gradingRun.video_monitor.privacy_shield_status === "Clean" ? "emerald" : "rose"}>
+                  Privacy Shield: {gradingRun.video_monitor.privacy_shield_status}
+                </Badge>
+                {gradingRun.prompt_injection_detected && (
+                  <Badge variant="rose">Prompt Injection Flagged</Badge>
+                )}
+                {gradingRun.commit_sha && (
+                  <span className="font-mono text-[11px] text-[#64748B]">
+                    commit {gradingRun.commit_sha.slice(0, 7)}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {gradingRun.rubric_breakdown.map((item) => (
+                  <div
+                    key={item.criterion_id}
+                    className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-[#0F172A]">
+                        {item.criterion_name} ({item.weight}%)
+                      </span>
+                      <span className="font-mono text-xs font-bold text-[#1E3A8A]">
+                        {item.score_0_to_5 !== null ? `${item.score_0_to_5}/5` : "Abstained"}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-[#475569]">{item.rationale}</p>
+                    {item.evidence_citations.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {item.evidence_citations.map((cit) => (
+                          <span
+                            key={cit}
+                            className="rounded bg-white px-2 py-0.5 font-mono text-[10px] text-[#334155] border border-[#E2E8F0]"
+                          >
+                            {cit}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="rounded-xl border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
+              Click &ldquo;Run AI Repo Grader&rdquo; to inspect this repository&apos;s live commit tree, tests, SQL/API evidence, prompt-injection safety, and walkthrough monitor telemetry.
+            </p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Recruiter Decision & Override Bar */}
       <Card className="mt-6 border-[#1E3A8A]/25 bg-white p-6">

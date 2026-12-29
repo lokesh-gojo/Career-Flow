@@ -1,8 +1,10 @@
 import type {
+  AuditLogEntry,
   BiasWarning,
   CandidateRecord,
   CareerFlowJobMatch,
   EmergingSkillCluster,
+  GradingRunResult,
   ProxyVariableToggle,
   RubricCriterion,
 } from "@/lib/types";
@@ -10,6 +12,16 @@ import type {
 export interface SupabaseConfig {
   url: string;
   secretKey: string;
+}
+
+const syncDiagnostics = {
+  lastSyncAt: null as string | null,
+  lastError: null as string | null,
+  failedCount: 0,
+};
+
+export function getSupabaseSyncDiagnostics() {
+  return { ...syncDiagnostics };
 }
 
 export const DEFAULT_RUBRIC_UUID = "00000000-0000-4000-8000-000000000001";
@@ -77,14 +89,24 @@ export async function supabaseUpsert<T extends object>(
 
     if (!res.ok) {
       const msg = await res.text().catch(() => res.statusText);
-      return { ok: false, count: 0, error: `HTTP ${res.status}: ${msg.slice(0, 200)}` };
+      const errText = `HTTP ${res.status}: ${msg.slice(0, 200)}`;
+      syncDiagnostics.lastError = `${table}: ${errText}`;
+      syncDiagnostics.failedCount += 1;
+      console.warn(`[supabase] upsert failed on ${table}: ${errText}`);
+      return { ok: false, count: 0, error: errText };
     }
+    syncDiagnostics.lastSyncAt = new Date().toISOString();
+    syncDiagnostics.lastError = null;
     return { ok: true, count: rows.length };
   } catch (err) {
+    const errText = err instanceof Error ? err.message : "Supabase request failed";
+    syncDiagnostics.lastError = `${table}: ${errText}`;
+    syncDiagnostics.failedCount += 1;
+    console.warn(`[supabase] upsert exception on ${table}: ${errText}`);
     return {
       ok: false,
       count: 0,
-      error: err instanceof Error ? err.message : "Supabase request failed",
+      error: errText,
     };
   }
 }
@@ -231,6 +253,41 @@ export async function syncRubricToSupabase(draft: {
         criteria: draft.criteria,
         warnings: draft.warnings,
         published: true,
+      },
+    ],
+    "id"
+  );
+}
+
+export async function syncAuditLogToSupabase(entry: AuditLogEntry): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  await supabaseUpsert("audit_logs", [entry], "id");
+}
+
+export async function syncGradingRunToSupabase(run: GradingRunResult): Promise<void> {
+  if (!isSupabaseConfigured()) return;
+  await supabaseUpsert(
+    "grading_runs",
+    [
+      {
+        id: run.id,
+        applicant_id: run.applicant_id,
+        role_track: run.role_track,
+        github_url: run.github_url,
+        commit_sha: run.commit_sha,
+        live_demo_url: run.live_demo_url,
+        grading_engine: run.grading_engine,
+        abstention_flag: run.abstention_flag,
+        abstention_reason: run.abstention_reason,
+        overall_score: run.overall_score,
+        band: run.band,
+        prompt_injection_detected: run.prompt_injection_detected,
+        prompt_injection_notes: run.prompt_injection_notes,
+        repo_signals: run.repo_signals,
+        video_monitor: run.video_monitor,
+        rubric_breakdown: run.rubric_breakdown,
+        missing_evidence: run.missing_evidence,
+        created_at: run.created_at,
       },
     ],
     "id"

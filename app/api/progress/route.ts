@@ -13,11 +13,13 @@ import {
   deletePortalProgress,
   getCandidateById,
   getPortalProgress,
+  recordAuditLog,
   savePortalProgress,
   upsertCandidate,
 } from "@/lib/server/repositories";
 import {
   deleteCandidateFromSupabase,
+  syncAuditLogToSupabase,
   syncCandidateToSupabase,
 } from "@/lib/server/supabase";
 import { ProgressPatchSchema } from "@/lib/server/schemas";
@@ -27,7 +29,29 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   return handle(async () => {
     const session = ensureCandidateSession(request);
-    return withSessionCookie(jsonOk(getPortalProgress(session.id)), session.setCookie);
+    const progress = getPortalProgress(session.id);
+    const isExport = new URL(request.url).searchParams.get("export") === "true";
+    if (isExport) {
+      const candidate = progress.applicant_id
+        ? getCandidateById(progress.applicant_id)
+        : null;
+      const exportPayload = {
+        exported_at: new Date().toISOString(),
+        compliance_notice: "DPDP Act 2023 Portable Personal Data Export",
+        applicant_id: progress.applicant_id ?? null,
+        progress,
+        evaluation_record: candidate,
+      };
+      const res = new Response(JSON.stringify(exportPayload, null, 2), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": `attachment; filename="careerflow-dpdp-export-${progress.applicant_id || "draft"}.json"`,
+        },
+      });
+      return withSessionCookie(res, session.setCookie);
+    }
+    return withSessionCookie(jsonOk(progress), session.setCookie);
   });
 }
 
@@ -61,6 +85,15 @@ export async function DELETE(request: Request) {
     if (current.applicant_id) {
       deleteCandidate(current.applicant_id);
       await deleteCandidateFromSupabase(current.applicant_id);
+      const entry = recordAuditLog({
+        actor_role: "candidate",
+        action: "DPDP_DATA_ERASURE",
+        target_id: current.applicant_id,
+        previous_value: "active",
+        new_value: "deleted",
+        rationale: "Candidate exercised DPDP Act 2023 right to erasure.",
+      });
+      await syncAuditLogToSupabase(entry);
     }
     deletePortalProgress(session.id);
     return withSessionCookie(

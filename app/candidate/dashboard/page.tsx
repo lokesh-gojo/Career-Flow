@@ -9,6 +9,7 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  Download,
   ExternalLink,
   QrCode,
   RefreshCw,
@@ -226,22 +227,30 @@ export default function CandidateDashboardPage() {
               </Link>
             </Button>
             {myCandidate && !viewingSample && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  resetDemoProgress();
-                  toast({
-                    title: "Application & data deleted",
-                    description:
-                      "Your DPDP Act 2023 deletion request removed your progress and submission record.",
-                    variant: "info",
-                  });
-                }}
-              >
-                <Trash2 className="h-4 w-4 text-[#DC2626]" />
-                Withdraw &amp; Delete Data
-              </Button>
+              <>
+                <Button asChild variant="outline">
+                  <a href="/api/progress?export=true" download>
+                    <Download className="h-4 w-4 text-[#1E3A8A]" />
+                    Export My Data (DPDP JSON)
+                  </a>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    resetDemoProgress();
+                    toast({
+                      title: "Application & data deleted",
+                      description:
+                        "Your DPDP Act 2023 deletion request removed your progress and submission record.",
+                      variant: "info",
+                    });
+                  }}
+                >
+                  <Trash2 className="h-4 w-4 text-[#DC2626]" />
+                  Withdraw &amp; Delete Data
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -352,6 +361,14 @@ export default function CandidateDashboardPage() {
                       <p className="text-xs font-medium text-[#D90368]">
                         Projected Impact: {item.expected_band_gain}
                       </p>
+                      <Link
+                        href="/lms"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-semibold text-[#1E3A8A] hover:underline"
+                      >
+                        Practice this skill in Acadex LMS
+                        <ArrowUpRight className="h-3 w-3" />
+                      </Link>
                     </div>
                   </label>
                 ))}

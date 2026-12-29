@@ -17,7 +17,9 @@ export async function POST(request: Request) {
     return jsonOk({
       ok: true,
       synced: result.synced,
+      duplicates_removed: result.duplicates_removed,
       sources: result.sources,
+      provider_status: result.provider_status,
       matches: listJobMatches(),
     });
   });

@@ -24,6 +24,7 @@ const CANDIDATE_LINKS = [
   { href: "/task", label: "2. Task" },
   { href: "/submit", label: "3. Submit" },
   { href: "/interview", label: "4. Interview" },
+  { href: "/lms", label: "LMS" },
   { href: "/candidate/dashboard", label: "CareerFlow Hub" },
 ];
 
@@ -54,9 +55,9 @@ export function Navbar() {
         {/* Brand */}
         <Link
           href={role === "recruiter" ? "/recruiter/dashboard" : "/"}
-          className="flex items-center gap-2.5"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D90368] text-white shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D90368] text-white shadow-sm">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="leading-tight">
@@ -68,14 +69,14 @@ export function Navbar() {
                 AI
               </span>
             </div>
-            <p className="hidden text-[11px] text-[#6B7280] sm:block">
+            <p className="hidden whitespace-nowrap text-[11px] text-[#6B7280] 2xl:block">
               Proof-of-Work Hiring &amp; LMS
             </p>
           </div>
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden min-w-0 items-center gap-0.5 lg:flex">
           {navLinks.map((link) => {
             const active =
               link.href === "/"
@@ -86,7 +87,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
+                  "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
                   active
                     ? role === "recruiter"
                       ? "bg-blue-50 text-[#1E3A8A]"
@@ -101,15 +102,16 @@ export function Navbar() {
         </nav>
 
         {/* Role Switcher + Command Palette + Mobile button */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
             aria-label="Open quick jump command palette"
-            className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#64748B] transition hover:border-[#CBD5E1] hover:text-[#0F172A] md:inline-flex cursor-pointer"
+            title="Quick Jump (Ctrl K)"
+            className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#64748B] transition hover:border-[#CBD5E1] hover:text-[#0F172A] md:inline-flex cursor-pointer"
           >
-            <Search className="h-3.5 w-3.5" />
-            <span>Quick Jump</span>
+            <Search className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden 2xl:inline">Quick Jump</span>
             <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#64748B]">
               Ctrl K
             </kbd>
@@ -117,33 +119,35 @@ export function Navbar() {
           <div
             role="group"
             aria-label="Switch workspace view"
-            className="hidden items-center rounded-xl border border-[#E5E7EB] bg-gray-50 p-1 sm:inline-flex"
+            className="hidden shrink-0 items-center rounded-xl border border-[#E5E7EB] bg-gray-50 p-1 sm:inline-flex"
           >
             <button
               type="button"
               onClick={() => setRole("candidate", true)}
+              title="Candidate / Student workspace"
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                 role === "candidate"
                   ? "bg-white text-[#D90368] shadow-xs"
                   : "text-[#6B7280] hover:text-[#111827]"
               )}
             >
-              <GraduationCap className="h-3.5 w-3.5" />
-              Candidate / Student
+              <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+              <span>Candidate</span>
             </button>
             <button
               type="button"
               onClick={() => setRole("recruiter", true)}
+              title="Recruiter / LMS workspace"
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
+                "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                 role === "recruiter"
                   ? "bg-[#1E3A8A] text-white shadow-xs"
                   : "text-[#6B7280] hover:text-[#111827]"
               )}
             >
-              <Briefcase className="h-3.5 w-3.5" />
-              Recruiter / LMS
+              <Briefcase className="h-3.5 w-3.5 shrink-0" />
+              <span>Recruiter</span>
             </button>
           </div>
 
@@ -151,9 +155,9 @@ export function Navbar() {
             <button
               type="button"
               onClick={signOut}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-2.5 py-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E5E7EB] px-2.5 py-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">Sign out</span>
               <span className="sr-only sm:hidden">Sign out</span>
             </button>
@@ -161,9 +165,9 @@ export function Navbar() {
 
           <span
             title="Zero emotion/eye-contact scoring enforced"
-            className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#059669] xl:inline-flex"
+            className="hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-[#059669] xl:inline-flex"
           >
-            <ShieldCheck className="h-3.5 w-3.5" />
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
             Fair AI
           </span>
 

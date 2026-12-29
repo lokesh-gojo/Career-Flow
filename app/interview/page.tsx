@@ -56,8 +56,9 @@ export default function InterviewPage() {
   }, [hydrated, progress.interview_answers]);
 
   useEffect(() => {
+    if (!hydrated) return;
     let mounted = true;
-    fetchAdaptiveQuestions().then((data) => {
+    fetchAdaptiveQuestions(progress.applicant_profile.role_track).then((data) => {
       if (mounted) {
         setQuestions(data);
         setLoading(false);
@@ -66,7 +67,7 @@ export default function InterviewPage() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [hydrated, progress.applicant_profile.role_track]);
 
   useEffect(() => {
     if (!isRecording) return;

@@ -37,12 +37,14 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePortal } from "@/components/shared/portal-provider";
 import {
+  fetchAuditLogsApi,
   fetchFairnessAuditSnapshot,
   toggleFairnessProxyApi,
   updateEmergingSkillApi,
 } from "@/lib/api";
 import { SKILL_SCARCITY_DATA } from "@/lib/mock-data";
 import type {
+  AuditLogEntry,
   CohortFairnessMetric,
   EmergingSkillCluster,
   ProxyVariableToggle,
@@ -60,6 +62,7 @@ export default function FairnessAndScarcityPage() {
   );
   const [skillScarcity, setSkillScarcity] =
     useState<SkillScarcityPoint[]>(SKILL_SCARCITY_DATA);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -75,6 +78,11 @@ export default function FairnessAndScarcityPage() {
       }
       setLoading(false);
     });
+    fetchAuditLogsApi(20)
+      .then((logs) => {
+        if (mounted) setAuditLogs(logs);
+      })
+      .catch(() => {});
     return () => {
       mounted = false;
     };
@@ -602,6 +610,71 @@ export default function FairnessAndScarcityPage() {
               </div>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Immutable Decision & DPDP Audit Trail */}
+      <Card className="mt-6">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Decision &amp; DPDP Compliance Audit Trail</CardTitle>
+              <CardDescription>
+                Immutable log of recruiter overrides, verified submissions, and candidate erasure requests (synced to Supabase).
+              </CardDescription>
+            </div>
+            <Badge variant="indigo">{auditLogs.length} Recent Events</Badge>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {auditLogs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-[#E2E8F0] p-4 text-xs text-[#64748B]">
+              No decisions, overrides, or DPDP events recorded yet in this session. Submit an application or record a recruiter decision to see live audit rows.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {auditLogs.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-xs sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={
+                          entry.action.includes("OVERRIDE")
+                            ? "amber"
+                            : entry.action.includes("ERASURE")
+                            ? "rose"
+                            : "emerald"
+                        }
+                      >
+                        {entry.action}
+                      </Badge>
+                      <span className="font-mono font-semibold text-[#0F172A]">
+                        {entry.target_id}
+                      </span>
+                      <span className="text-[#64748B]">
+                        ({entry.actor_role})
+                      </span>
+                    </div>
+                    {entry.rationale && (
+                      <p className="text-[11px] text-[#475569]">
+                        {entry.rationale}
+                      </p>
+                    )}
+                  </div>
+                  <div className="shrink-0 text-right font-mono text-[11px] text-[#64748B]">
+                    <div>
+                      {entry.previous_value ? `${entry.previous_value} → ` : ""}
+                      {entry.new_value || "logged"}
+                    </div>
+                    <div>{entry.created_at.slice(0, 19).replace("T", " ")}Z</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
