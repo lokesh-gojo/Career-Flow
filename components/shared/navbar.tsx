@@ -19,19 +19,20 @@ import { recruiterLogout } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 const CANDIDATE_LINKS = [
-  { href: "/", label: "Process" },
-  { href: "/apply", label: "1. Apply" },
-  { href: "/task", label: "2. Task" },
-  { href: "/submit", label: "3. Submit" },
-  { href: "/interview", label: "4. Interview" },
-  { href: "/lms", label: "LMS" },
-  { href: "/candidate/dashboard", label: "CareerFlow Hub" },
+  { href: "/", label: "Process", title: "Application Process" },
+  { href: "/apply", label: "1. Apply", title: "Step 1: Apply" },
+  { href: "/task", label: "2. Task", title: "Step 2: Complete Task" },
+  { href: "/submit", label: "3. Submit", title: "Step 3: Submit Work" },
+  { href: "/interview", label: "4. Interview", title: "Step 4: Adaptive Interview" },
+  { href: "/lms", label: "LMS", title: "Acadex LMS & Sandbox" },
+  { href: "/candidate/dashboard", label: "Hub", title: "CareerFlow Growth Hub" },
 ];
 
 const RECRUITER_LINKS = [
-  { href: "/recruiter/dashboard", label: "Shortlist & Bands" },
-  { href: "/recruiter/rubric-builder", label: "Fair Rubric Builder" },
-  { href: "/recruiter/fairness", label: "Fairness & Scarcity" },
+  { href: "/recruiter/dashboard", label: "Shortlist", title: "Shortlist & Bands" },
+  { href: "/recruiter/rubric-builder", label: "Rubric Builder", title: "Fair Rubric Builder" },
+  { href: "/recruiter/fairness", label: "Fairness", title: "Fairness & Scarcity" },
+  { href: "/recruiter/ai-ops", label: "AI Ops", title: "AI Operations Control Plane" },
 ];
 
 export function Navbar() {
@@ -51,7 +52,7 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand */}
         <Link
           href={role === "recruiter" ? "/recruiter/dashboard" : "/"}
@@ -69,14 +70,14 @@ export function Navbar() {
                 AI
               </span>
             </div>
-            <p className="hidden whitespace-nowrap text-[11px] text-[#6B7280] 2xl:block">
-              Proof-of-Work Hiring &amp; LMS
+            <p className="hidden whitespace-nowrap text-[11px] text-[#6B7280] xl:block">
+              Hiring &amp; LMS
             </p>
           </div>
         </Link>
 
         {/* Desktop Nav Links */}
-        <nav className="hidden min-w-0 items-center gap-0.5 lg:flex">
+        <nav className="hidden items-center gap-0.5 lg:flex">
           {navLinks.map((link) => {
             const active =
               link.href === "/"
@@ -86,6 +87,7 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
+                title={link.title}
                 className={cn(
                   "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
                   active
@@ -111,7 +113,6 @@ export function Navbar() {
             className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs text-[#64748B] transition hover:border-[#CBD5E1] hover:text-[#0F172A] md:inline-flex cursor-pointer"
           >
             <Search className="h-3.5 w-3.5 shrink-0" />
-            <span className="hidden 2xl:inline">Quick Jump</span>
             <kbd className="rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-[10px] text-[#64748B]">
               Ctrl K
             </kbd>

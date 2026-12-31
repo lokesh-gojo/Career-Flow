@@ -61,8 +61,12 @@ code, pre, .font-mono {
 }
 
 /* 3D Depth & Spatial UI Utilities */
+html {
+  scroll-behavior: smooth;
+}
+
 .perspective-stage {
-  perspective: 1200px;
+  perspective: 1400px;
 }
 
 .preserve-3d {
@@ -71,14 +75,24 @@ code, pre, .font-mono {
 
 .ambient-grid {
   background-image:
-    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.22) 1px, transparent 0);
-  background-size: 24px 24px;
+    radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.24) 1px, transparent 0),
+    radial-gradient(circle at 18% 12%, rgba(217, 3, 104, 0.06), transparent 36%),
+    radial-gradient(circle at 84% 16%, rgba(30, 58, 138, 0.07), transparent 38%),
+    radial-gradient(circle at 52% 88%, rgba(5, 150, 105, 0.05), transparent 40%);
+  background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
 }
 
 .glass-panel {
   background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+
+.spatial-shadow {
+  box-shadow:
+    0 24px 60px -16px rgba(15, 23, 42, 0.34),
+    0 8px 20px -8px rgba(217, 3, 104, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 @keyframes floatSlow {
@@ -90,12 +104,45 @@ code, pre, .font-mono {
   }
 }
 
+@keyframes orbitSpin {
+  from {
+    transform: rotateX(72deg) rotateZ(0deg);
+  }
+  to {
+    transform: rotateX(72deg) rotateZ(360deg);
+  }
+}
+
+@keyframes stageReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
 .animate-float-slow {
   animation: floatSlow 5.5s ease-in-out infinite;
 }
 
+.animate-orbit-slow {
+  animation: orbitSpin 22s linear infinite;
+}
+
+.animate-stage-reveal {
+  animation: stageReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-float-slow {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-slow,
+  .animate-orbit-slow,
+  .animate-stage-reveal {
     animation: none;
   }
 }

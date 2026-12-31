@@ -4,10 +4,13 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  BookOpen,
+  Briefcase,
   CheckCircle2,
   ClipboardCheck,
   Code2,
   FileText,
+  GraduationCap,
   Lock,
   RotateCcw,
   ShieldCheck,
@@ -298,31 +301,108 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* Growth Hub & Demo Controls */}
-      <section className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Card className="flex flex-col justify-between p-6 lg:col-span-2">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D90368]">
-                <ClipboardCheck className="h-4 w-4" />
-                Candidate Growth &amp; CareerFlow AI Hub
-              </div>
-              <h3 className="text-lg font-semibold text-[#111827]">
-                Actionable Counterfactuals, Skill Badges &amp; Hybrid Job Matches
-              </h3>
-              <p className="text-sm text-[#6B7280]">
-                Inspect exact missing proof needed to move up a band, download
-                verifiable QR skill badges, and explore matched live &amp; adjacent roles.
-              </p>
-            </div>
-            <Button asChild size="lg" className="shrink-0">
-              <Link href="/candidate/dashboard">
-                Open Growth Hub
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
+      {/* 3D Interactive Platform Showcase Rail */}
+      <section className="mt-10">
+        <div className="mb-4 flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-bold text-[#0F172A]">
+              Explore the CareerFlow Ecosystem
+            </h2>
+            <p className="text-xs text-[#64748B]">
+              Jump directly into learning, recruiter fairness controls, or the 100-term glossary.
+            </p>
           </div>
-        </Card>
+        </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            {
+              href: "/lms",
+              title: "Acadex LMS & Sandbox",
+              subtitle: "Courses, quizzes & live Web Worker JS runner",
+              icon: GraduationCap,
+              glow: "magenta" as const,
+              accent: "bg-[#FCE7F3] text-[#D90368]",
+              tag: "Live",
+            },
+            {
+              href: "/recruiter/dashboard",
+              title: "Recruiter & Fairness Console",
+              subtitle: "Proxy-blind shortlist, Gemini rubrics & 0.80 monitor",
+              icon: Briefcase,
+              glow: "indigo" as const,
+              accent: "bg-blue-50 text-[#1E3A8A]",
+              tag: "Protected",
+            },
+            {
+              href: "/glossary",
+              title: "100-Term AI & Hiring Glossary",
+              subtitle: "51 Job Discovery + 49 Skills-First definitions",
+              icon: BookOpen,
+              glow: "emerald" as const,
+              accent: "bg-emerald-50 text-[#059669]",
+              tag: "Reference",
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <TiltCard3D key={item.href} glowColor={item.glow} maxTilt={4} liftPx={3}>
+                <Link
+                  href={item.href}
+                  className="group flex h-full items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#CBD5E1]"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", item.accent)}>
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-[#0F172A]">
+                          {item.title}
+                        </h3>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
+                          {item.tag}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-1 group-hover:text-[#0F172A]" />
+                </Link>
+              </TiltCard3D>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Growth Hub & Demo Controls */}
+      <section className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <TiltCard3D glowColor="indigo" maxTilt={3} liftPx={3} className="lg:col-span-2">
+          <Card className="flex h-full flex-col justify-between p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D90368]">
+                  <ClipboardCheck className="h-4 w-4" />
+                  Candidate Growth &amp; CareerFlow AI Hub
+                </div>
+                <h3 className="text-lg font-semibold text-[#111827]">
+                  Actionable Counterfactuals, Skill Badges &amp; Hybrid Job Matches
+                </h3>
+                <p className="text-sm text-[#6B7280]">
+                  Inspect exact missing proof needed to move up a band, download
+                  verifiable QR skill badges, and explore matched live &amp; adjacent roles.
+                </p>
+              </div>
+              <Button asChild size="lg" className="shrink-0">
+                <Link href="/candidate/dashboard">
+                  Open Growth Hub
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </Card>
+        </TiltCard3D>
 
         <Card className="flex flex-col justify-between bg-gray-50/70 p-6">
           <div>
