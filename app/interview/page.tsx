@@ -222,7 +222,7 @@ export default function InterviewPage() {
                       className={cn(
                         "h-7 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer",
                         idx === currentIndex
-                          ? "bg-[#D90368] text-white"
+                          ? "bg-[#1E3A8A] text-white"
                           : answers[q.id]?.recorded
                           ? "bg-emerald-50 text-[#059669]"
                           : "bg-gray-100 text-[#6B7280]"
@@ -317,7 +317,7 @@ export default function InterviewPage() {
                           className={cn(
                             "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer",
                             mode === m.id
-                              ? "bg-white text-[#D90368] shadow-xs"
+                              ? "bg-white text-[#1E3A8A] shadow-xs"
                               : "text-[#6B7280]"
                           )}
                         >
@@ -347,7 +347,7 @@ export default function InterviewPage() {
                         )}
                       </div>
                       <div className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 font-mono text-xs">
-                        <Timer className="h-3.5 w-3.5 text-[#F472B6]" />
+                        <Timer className="h-3.5 w-3.5 text-[#60A5FA]" />
                         {formatTimestamp(elapsedSec)} /{" "}
                         {formatTimestamp(currentQuestion.recommended_duration_sec)}
                       </div>
@@ -356,7 +356,7 @@ export default function InterviewPage() {
                         className={cn(
                           "flex h-16 w-16 items-center justify-center rounded-full border-2",
                           isRecording
-                            ? "animate-pulse border-[#D90368] bg-[#D90368]/20 text-[#F472B6]"
+                            ? "animate-pulse border-[#1E3A8A] bg-[#1E3A8A]/20 text-[#60A5FA]"
                             : "border-white/20 bg-white/5 text-gray-300"
                         )}
                       >

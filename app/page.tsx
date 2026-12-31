@@ -124,17 +124,20 @@ export default function HomePage() {
         {/* Split 3D Hero Stage */}
         <section className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-7">
-            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#FBCFE8] bg-[#FCE7F3] px-3.5 py-1 text-xs font-semibold text-[#D90368] shadow-2xs">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#BFDBFE] bg-[#DBEAFE] px-3.5 py-1 text-xs font-semibold text-[#1E3A8A] shadow-2xs">
               <Sparkles className="h-3.5 w-3.5" />
               {ROLE_METADATA.roleTitle}
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-[#0F172A] sm:text-4xl lg:text-5xl">
-              Application Process
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#0B1F44] sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
+              Prove What You Build.
+              <span className="block bg-gradient-to-r from-[#0B1F44] via-[#1E3A8A] to-[#2563EB] bg-clip-text text-transparent">
+                Get Hired on Real Skill.
+              </span>
             </h1>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
-              Simple, skills-focused process. Verified by real work, not resumes —
-              complete your build, record a 60s-ready walkthrough, and unlock live
-              job matches.
+            <p className="mt-4 max-w-2xl text-base font-medium leading-relaxed text-[#334155] sm:text-lg">
+              Zero resume keyword games. Zero emotion-AI guesswork. Ship working
+              code, defend it in a cited 60-second walkthrough, and unlock live
+              matched roles with transparent scoring.
             </p>
 
             {/* Progress & Primary Resume CTA */}
@@ -178,7 +181,7 @@ export default function HomePage() {
         <section className="relative mt-12">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-12 right-12 top-11 hidden h-[2px] bg-gradient-to-r from-[#FBCFE8] via-[#E2E8F0] to-[#FBCFE8] lg:block"
+            className="pointer-events-none absolute left-12 right-12 top-11 hidden h-[2px] bg-gradient-to-r from-[#BFDBFE] via-[#E2E8F0] to-[#BFDBFE] lg:block"
           />
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((step) => {
@@ -197,7 +200,7 @@ export default function HomePage() {
                   <Card
                     className={cn(
                       "relative flex w-full flex-col justify-between p-6 transition-shadow duration-200 hover:shadow-md",
-                      isActive && "border-[#D90368]/45 ring-2 ring-[#D90368]/10",
+                      isActive && "border-[#1E3A8A]/45 ring-2 ring-[#1E3A8A]/10",
                       isCompleted && "border-emerald-200"
                     )}
                   >
@@ -211,7 +214,7 @@ export default function HomePage() {
                               ? "bg-[#059669] text-white"
                               : isLocked || isPassed
                               ? "bg-gray-200 text-[#64748B]"
-                              : "bg-[#D90368] text-white"
+                              : "bg-[#1E3A8A] text-white"
                           )}
                         >
                           {isCompleted ? (
@@ -226,7 +229,7 @@ export default function HomePage() {
                       </div>
 
                       {/* Blush Icon Box */}
-                      <div className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
+                      <div className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#1E3A8A]">
                         <Icon className="h-5 w-5" />
                       </div>
 
@@ -321,7 +324,7 @@ export default function HomePage() {
               subtitle: "Courses, quizzes & live Web Worker JS runner",
               icon: GraduationCap,
               glow: "magenta" as const,
-              accent: "bg-[#FCE7F3] text-[#D90368]",
+              accent: "bg-[#DBEAFE] text-[#1E3A8A]",
               tag: "Live",
             },
             {
@@ -382,7 +385,7 @@ export default function HomePage() {
           <Card className="flex h-full flex-col justify-between p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D90368]">
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A8A]">
                   <ClipboardCheck className="h-4 w-4" />
                   Candidate Growth &amp; CareerFlow AI Hub
                 </div>

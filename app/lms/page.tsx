@@ -30,6 +30,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/input";
+import { TiltCard3D } from "@/components/ui/tilt-card-3d";
 import { usePortal } from "@/components/shared/portal-provider";
 import { cn } from "@/lib/utils";
 
@@ -309,7 +310,7 @@ export default function AcadexLmsPage() {
         <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-3.5 shadow-xs">
           <div className="text-center">
             <div className="flex items-center justify-center gap-1 text-xs font-medium text-[#6B7280]">
-              <Sparkles className="h-3.5 w-3.5 text-[#D90368]" /> XP
+              <Sparkles className="h-3.5 w-3.5 text-[#1E3A8A]" /> XP
             </div>
             <p className="font-mono text-lg font-bold text-[#111827]">{profile?.xp ?? 0}</p>
           </div>
@@ -347,7 +348,8 @@ export default function AcadexLmsPage() {
         {/* Courses Tab */}
         <TabsContent value="courses" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {courses.map((course) => (
-            <Card key={course.id} className="flex flex-col justify-between">
+            <TiltCard3D key={course.id} glowColor="indigo" maxTilt={3} liftPx={3} className="flex">
+              <Card className="flex w-full flex-col justify-between">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap gap-1.5">
@@ -429,7 +431,8 @@ export default function AcadexLmsPage() {
                   )}
                 </div>
               </CardContent>
-            </Card>
+              </Card>
+            </TiltCard3D>
           ))}
         </TabsContent>
 
@@ -487,7 +490,7 @@ export default function AcadexLmsPage() {
                                 className={cn(
                                   "flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors cursor-pointer",
                                   selected
-                                    ? "border-[#D90368] bg-[#FCE7F3]/50 font-semibold text-[#111827]"
+                                    ? "border-[#1E3A8A] bg-[#DBEAFE]/50 font-semibold text-[#111827]"
                                     : "border-[#E5E7EB] bg-gray-50/50 text-[#475569] hover:bg-gray-100"
                                 )}
                               >
@@ -599,7 +602,7 @@ export default function AcadexLmsPage() {
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="rounded-xl border border-[#E5E7EB] p-3">
                   <span className="text-[#6B7280]">Total XP</span>
-                  <p className="mt-1 font-mono text-xl font-bold text-[#D90368]">{profile?.xp ?? 0}</p>
+                  <p className="mt-1 font-mono text-xl font-bold text-[#1E3A8A]">{profile?.xp ?? 0}</p>
                 </div>
                 <div className="rounded-xl border border-[#E5E7EB] p-3">
                   <span className="text-[#6B7280]">Current Level</span>

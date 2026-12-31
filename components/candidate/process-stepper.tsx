@@ -59,7 +59,7 @@ export function CandidateMiniStepper({ activeStep }: { activeStep: 1 | 2 | 3 | 4
               className={cn(
                 "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
                 isCurrent
-                  ? "bg-[#FCE7F3] text-[#D90368]"
+                  ? "bg-[#DBEAFE] text-[#1E3A8A]"
                   : isCompleted
                   ? "bg-emerald-50/70 text-[#059669]"
                   : "text-[#6B7280] hover:bg-gray-50"
@@ -69,7 +69,7 @@ export function CandidateMiniStepper({ activeStep }: { activeStep: 1 | 2 | 3 | 4
                 className={cn(
                   "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
                   isCurrent
-                    ? "bg-[#D90368] text-white"
+                    ? "bg-[#1E3A8A] text-white"
                     : isCompleted
                     ? "bg-[#059669] text-white"
                     : "bg-gray-200 text-[#6B7280]"

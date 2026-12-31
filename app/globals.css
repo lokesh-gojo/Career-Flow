@@ -2,26 +2,26 @@
 
 :root {
   /* Surface & Border Hierarchy */
-  --cf-bg: #f8fafc;
+  --cf-bg: #f4f7fc;
   --cf-surface: #ffffff;
-  --cf-surface-subtle: #f1f5f9;
-  --cf-border: #e2e8f0;
-  --cf-border-strong: #cbd5e1;
+  --cf-surface-subtle: #eaf0fa;
+  --cf-border: #dce5f2;
+  --cf-border-strong: #bfdbfe;
 
   /* Ink & Contrast Scale (WCAG AA+) */
-  --cf-text: #0f172a;
-  --cf-text-secondary: #334155;
-  --cf-muted: #64748b;
+  --cf-text: #0b1f44;
+  --cf-text-secondary: #1e3a5f;
+  --cf-muted: #5b6f8e;
 
   /* Persona & Semantic Accents */
-  --cf-magenta: #d90368;
-  --cf-blush: #fce7f3;
+  --cf-magenta: #1E3A8A;
+  --cf-blush: #DBEAFE;
   --cf-indigo: #1e3a8a;
-  --cf-indigo-bright: #1d4ed8;
+  --cf-indigo-bright: #2563eb;
   --cf-emerald: #059669;
   --cf-amber: #d97706;
   --cf-rose: #dc2626;
-  --cf-footer: #0f172a;
+  --cf-footer: #0b1f44;
 
   /* Typography */
   --cf-font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -49,7 +49,15 @@ body {
 
 h1, h2, h3, .font-display {
   font-family: var(--cf-font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+}
+
+h1 {
+  font-weight: 800;
+}
+
+h2 {
+  font-weight: 700;
 }
 
 code, pre, .font-mono {
@@ -76,7 +84,7 @@ html {
 .ambient-grid {
   background-image:
     radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.24) 1px, transparent 0),
-    radial-gradient(circle at 18% 12%, rgba(217, 3, 104, 0.06), transparent 36%),
+    radial-gradient(circle at 18% 12%, rgba(30, 58, 138, 0.06), transparent 36%),
     radial-gradient(circle at 84% 16%, rgba(30, 58, 138, 0.07), transparent 38%),
     radial-gradient(circle at 52% 88%, rgba(5, 150, 105, 0.05), transparent 40%);
   background-size: 24px 24px, 100% 100%, 100% 100%, 100% 100%;
@@ -91,7 +99,7 @@ html {
 .spatial-shadow {
   box-shadow:
     0 24px 60px -16px rgba(15, 23, 42, 0.34),
-    0 8px 20px -8px rgba(217, 3, 104, 0.16),
+    0 8px 20px -8px rgba(30, 58, 138, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 

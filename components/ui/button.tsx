@@ -4,12 +4,12 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D90368]/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E3A8A]/40 disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-[#D90368] text-white shadow-sm hover:bg-[#b80257]",
+          "bg-[#1E3A8A] text-white shadow-sm hover:bg-[#b80257]",
         indigo:
           "bg-[#1E3A8A] text-white shadow-sm hover:bg-[#172e6e]",
         emerald:
@@ -23,7 +23,7 @@ const buttonVariants = cva(
         ghost:
           "text-[#6B7280] hover:bg-gray-100 hover:text-[#111827]",
         blush:
-          "bg-[#FCE7F3] text-[#D90368] hover:bg-[#fbcfe8]",
+          "bg-[#DBEAFE] text-[#1E3A8A] hover:bg-[#BFDBFE]",
       },
       size: {
         default: "h-10 px-4 py-2",

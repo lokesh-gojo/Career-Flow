@@ -58,7 +58,7 @@ export function Navbar() {
           href={role === "recruiter" ? "/recruiter/dashboard" : "/"}
           className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D90368] text-white shadow-sm">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-white shadow-sm">
             <Sparkles className="h-4 w-4" />
           </div>
           <div className="leading-tight">
@@ -66,7 +66,7 @@ export function Navbar() {
               <span className="text-base font-bold tracking-tight text-[#111827]">
                 CareerFlow
               </span>
-              <span className="rounded-full bg-[#FCE7F3] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#D90368]">
+              <span className="rounded-full bg-[#DBEAFE] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1E3A8A]">
                 AI
               </span>
             </div>
@@ -93,7 +93,7 @@ export function Navbar() {
                   active
                     ? role === "recruiter"
                       ? "bg-blue-50 text-[#1E3A8A]"
-                      : "bg-[#FCE7F3] text-[#D90368]"
+                      : "bg-[#DBEAFE] text-[#1E3A8A]"
                     : "text-[#6B7280] hover:bg-gray-100 hover:text-[#111827]"
                 )}
               >
@@ -129,7 +129,7 @@ export function Navbar() {
               className={cn(
                 "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                 role === "candidate"
-                  ? "bg-white text-[#D90368] shadow-xs"
+                  ? "bg-white text-[#1E3A8A] shadow-xs"
                   : "text-[#6B7280] hover:text-[#111827]"
               )}
             >
@@ -200,7 +200,7 @@ export function Navbar() {
               className={cn(
                 "flex-1 rounded-lg py-1.5 text-xs font-semibold cursor-pointer",
                 role === "candidate"
-                  ? "bg-white text-[#D90368] shadow-xs"
+                  ? "bg-white text-[#1E3A8A] shadow-xs"
                   : "text-[#6B7280]"
               )}
             >
@@ -238,7 +238,7 @@ export function Navbar() {
                     active
                       ? role === "recruiter"
                         ? "bg-blue-50 text-[#1E3A8A]"
-                        : "bg-[#FCE7F3] text-[#D90368]"
+                        : "bg-[#DBEAFE] text-[#1E3A8A]"
                       : "text-[#6B7280]"
                   )}
                 >

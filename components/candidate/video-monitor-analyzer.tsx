@@ -247,7 +247,7 @@ export function VideoMonitorAnalyzer({
     <div className="mt-4 space-y-3 rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
-          <Eye className="h-4 w-4 text-[#D90368]" />
+          <Eye className="h-4 w-4 text-[#1E3A8A]" />
           <span>AI Walkthrough Video Monitor</span>
           {analyzing && (
             <span className="text-[11px] font-normal text-[#6B7280]">
@@ -314,7 +314,7 @@ export function VideoMonitorAnalyzer({
           htmlFor="walkthrough-narration-notes"
           className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold text-[#111827]"
         >
-          <Sparkles className="h-3.5 w-3.5 text-[#D90368]" />
+          <Sparkles className="h-3.5 w-3.5 text-[#1E3A8A]" />
           Walkthrough Narration / Code Notes (used for &ldquo;I&rdquo; vs &ldquo;we&rdquo; ownership &amp; timestamp alignment)
         </label>
         <Textarea

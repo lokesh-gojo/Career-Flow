@@ -30,7 +30,7 @@ export function TiltCard3D({
       ? "30, 58, 138"
       : glowColor === "emerald"
       ? "5, 150, 105"
-      : "217, 3, 104";
+      : "30, 58, 138";
 
   useEffect(() => {
     return () => {

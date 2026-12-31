@@ -563,7 +563,7 @@ export default function SubmitPage() {
                 <button
                   type="button"
                   onClick={loadSampleVideo}
-                  className="text-xs font-medium text-[#D90368] hover:underline cursor-pointer"
+                  className="text-xs font-medium text-[#1E3A8A] hover:underline cursor-pointer"
                 >
                   Load sample demo video
                 </button>
@@ -584,11 +584,11 @@ export default function SubmitPage() {
                 className={cn(
                   "rounded-2xl border-2 border-dashed p-6 text-center transition-colors",
                   isDragging
-                    ? "border-[#D90368] bg-[#FCE7F3]/40"
+                    ? "border-[#1E3A8A] bg-[#DBEAFE]/40"
                     : "border-[#D1D5DB] bg-gray-50/70"
                 )}
               >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FCE7F3] text-[#D90368]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DBEAFE] text-[#1E3A8A]">
                   <UploadCloud className="h-6 w-6" />
                 </div>
                 <p className="mt-3 text-sm font-semibold text-[#111827]">
@@ -630,7 +630,7 @@ export default function SubmitPage() {
                       variant="outline"
                       onClick={startScreenRecording}
                     >
-                      <Video className="h-3.5 w-3.5 text-[#D90368]" />
+                      <Video className="h-3.5 w-3.5 text-[#1E3A8A]" />
                       Record Screen In-Browser
                     </Button>
                   )}
@@ -648,7 +648,7 @@ export default function SubmitPage() {
                 <div className="mt-4 space-y-3 rounded-xl border border-[#E5E7EB] bg-white p-4">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 font-medium text-[#111827]">
-                      <Film className="h-4 w-4 text-[#D90368]" />
+                      <Film className="h-4 w-4 text-[#1E3A8A]" />
                       <span>{videoName}</span>
                     </div>
                     <Badge
@@ -728,7 +728,7 @@ export default function SubmitPage() {
 
       {/* AI Verification Pipeline Stepper */}
       {(runningPipeline || pipelineDone) && (
-        <Card className="mt-8 border-[#D90368]/30">
+        <Card className="mt-8 border-[#1E3A8A]/30">
           <CardHeader>
             <div className="flex items-center justify-between gap-2">
               <div>
@@ -770,7 +770,7 @@ export default function SubmitPage() {
                     isComplete
                       ? "border-emerald-200 bg-emerald-50/50"
                       : isActive
-                      ? "border-[#D90368]/40 bg-[#FCE7F3]/40"
+                      ? "border-[#1E3A8A]/40 bg-[#DBEAFE]/40"
                       : "border-[#E5E7EB] bg-gray-50/50 opacity-70"
                   )}
                 >
@@ -780,7 +780,7 @@ export default function SubmitPage() {
                       isComplete
                         ? "bg-[#059669] text-white"
                         : isActive
-                        ? "bg-[#D90368] text-white"
+                        ? "bg-[#1E3A8A] text-white"
                         : "bg-gray-200 text-[#6B7280]"
                     )}
                   >

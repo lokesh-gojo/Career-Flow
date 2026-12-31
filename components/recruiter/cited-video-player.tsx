@@ -79,7 +79,7 @@ export function CitedVideoPlayer({
         ctx.fillText("$ pytest -v tests/test_idempotency_rollback.py", 42, 118);
         ctx.fillStyle = "#E5E7EB";
         ctx.fillText("18 passed in 0.42s • EXPLAIN ANALYZE: 1.8ms", 42, 146);
-        ctx.fillStyle = "#F472B6";
+        ctx.fillStyle = "#60A5FA";
         ctx.fillText(`Frame ${frame} • Verified Proof-of-Work Stream`, 42, 182);
         if (frame >= 10) {
           clearInterval(drawTimer);
@@ -175,7 +175,7 @@ export function CitedVideoPlayer({
         {/* Synchronized code/caption overlay showing current walkthrough segment */}
         <div className="border-t border-white/10 bg-[#151922] px-4 py-3 text-xs text-gray-200">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[#F472B6]">
+            <span className="font-mono text-[#60A5FA]">
               [{formatTimestamp(currentTime)}]
             </span>
             <span className="truncate font-medium">
@@ -205,7 +205,7 @@ export function CitedVideoPlayer({
             }
           }}
           aria-label="Seek walkthrough timeline"
-          className="mb-3 h-1.5 w-full cursor-pointer accent-[#D90368]"
+          className="mb-3 h-1.5 w-full cursor-pointer accent-[#1E3A8A]"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">

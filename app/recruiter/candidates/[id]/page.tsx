@@ -321,14 +321,14 @@ export default function CandidateReviewDetailPage() {
         className={cn(
           "flex items-start gap-2.5 rounded-xl border p-3 text-xs transition-colors",
           active
-            ? "border-[#D90368] bg-[#FCE7F3]/50"
+            ? "border-[#1E3A8A] bg-[#DBEAFE]/50"
             : "border-[#E5E7EB] bg-white hover:bg-gray-50"
         )}
       >
         <button
           type="button"
           onClick={() => handleSeek(claim)}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#D90368] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white hover:bg-[#b80257] cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#1E3A8A] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-white hover:bg-[#b80257] cursor-pointer"
         >
           <Play className="h-2.5 w-2.5 fill-current" />
           [{claim.timestamp_label}]
@@ -519,7 +519,7 @@ export default function CandidateReviewDetailPage() {
                   />
                   <Bar
                     dataKey="weight"
-                    fill="#D90368"
+                    fill="#1E3A8A"
                     radius={[0, 6, 6, 0]}
                     barSize={16}
                   />
@@ -553,7 +553,7 @@ export default function CandidateReviewDetailPage() {
                   title="Individual ownership ratio"
                 >
                   <div
-                    className="h-full bg-[#D90368]"
+                    className="h-full bg-[#1E3A8A]"
                     style={{
                       width: `${candidate.star_brief.personal_action.i_ratio}%`,
                     }}
@@ -641,7 +641,7 @@ export default function CandidateReviewDetailPage() {
                 <AccordionItem key={qa.id} value={`qa-${idx}`}>
                   <AccordionTrigger>
                     <div className="flex flex-wrap items-center gap-2 pr-2">
-                      <span className="rounded bg-[#FCE7F3] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#D90368]">
+                      <span className="rounded bg-[#DBEAFE] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#1E3A8A]">
                         [{qa.timestamp_ref}]
                       </span>
                       <span>{qa.question}</span>

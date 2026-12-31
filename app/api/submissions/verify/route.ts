@@ -6,12 +6,14 @@ import {
   mergeCandidateUpdate,
 } from "@/lib/server/evaluation";
 import { verifyGitHubRepository } from "@/lib/server/github";
+import { checkCrossSubmissionSimilarity } from "@/lib/server/plagiarism";
 import { gradeTaskAndRepo } from "@/lib/server/repo-grader";
 import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
 import {
   getCandidateById,
   getPortalProgress,
   listAdaptiveQuestions,
+  listCandidates,
   recordAuditLog,
   saveGradingRun,
   savePortalProgress,
@@ -138,6 +140,21 @@ export async function POST(request: Request) {
         }));
       }
     }
+
+    // Cross-submission similarity check against existing cohort records
+    const simResult = checkCrossSubmissionSimilarity({
+      applicantId: candidate.applicant_id,
+      githubUrl,
+      fingerprintText: [
+        candidate.role_track,
+        body.video_telemetry?.walkthrough_transcript || "",
+        gradingRun.repo_signals.inspected_files.join(" "),
+        candidate.star_brief?.personal_action?.summary || "",
+      ].join(" "),
+      cohort: listCandidates(),
+    });
+    candidate.risk_signals.code_similarity_pct = simResult.similarity_pct;
+    candidate.risk_signals.pgvector_nearest_repo = simResult.nearest_repo;
 
     upsertCandidate(candidate);
     savePortalProgress(session.id, next);

@@ -46,7 +46,7 @@ export function CountdownBadge({
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium",
         expired
           ? "border-red-200 bg-red-50 text-[#DC2626]"
-          : "border-[#FBCFE8] bg-[#FCE7F3]/70 text-[#D90368]",
+          : "border-[#BFDBFE] bg-[#DBEAFE]/70 text-[#1E3A8A]",
         className
       )}
     >

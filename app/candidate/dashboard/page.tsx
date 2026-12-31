@@ -152,7 +152,7 @@ export default function CandidateDashboardPage() {
               className={cn(
                 "rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                 c.applicant_id === activeCandidate.applicant_id
-                  ? "bg-[#D90368] text-white"
+                  ? "bg-[#1E3A8A] text-white"
                   : "bg-gray-50 text-[#6B7280] hover:text-[#111827]"
               )}
             >
@@ -263,7 +263,7 @@ export default function CandidateDashboardPage() {
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#1E3A8A]">
                   <TrendingUp className="h-5 w-5" />
                 </div>
                 <div>
@@ -358,7 +358,7 @@ export default function CandidateDashboardPage() {
                       <p className="text-xs leading-relaxed text-[#111827]">
                         {item.action_needed}
                       </p>
-                      <p className="text-xs font-medium text-[#D90368]">
+                      <p className="text-xs font-medium text-[#1E3A8A]">
                         Projected Impact: {item.expected_band_gain}
                       </p>
                       <Link
@@ -401,7 +401,7 @@ export default function CandidateDashboardPage() {
                 key={bdg.id}
                 type="button"
                 onClick={() => setModalBadge(bdg)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4 text-left transition hover:border-[#D90368]/40 hover:bg-[#FCE7F3]/20 cursor-pointer"
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-white p-4 text-left transition hover:border-[#1E3A8A]/40 hover:bg-[#DBEAFE]/20 cursor-pointer"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -427,7 +427,7 @@ export default function CandidateDashboardPage() {
       <section className="mt-10">
         <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D90368]">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3A8A]">
               <Sparkles className="h-4 w-4" />
               CareerFlow AI Discovery Engine
             </div>
@@ -539,11 +539,11 @@ export default function CandidateDashboardPage() {
                         {job.company} • {job.location} • {job.salary_range}
                       </p>
                     </div>
-                    <div className="rounded-2xl bg-[#FCE7F3] px-3.5 py-2 text-center">
-                      <p className="text-[10px] font-semibold uppercase text-[#D90368]">
+                    <div className="rounded-2xl bg-[#DBEAFE] px-3.5 py-2 text-center">
+                      <p className="text-[10px] font-semibold uppercase text-[#1E3A8A]">
                         Hybrid
                       </p>
-                      <p className="text-xl font-bold text-[#D90368]">
+                      <p className="text-xl font-bold text-[#1E3A8A]">
                         {job.hybrid_score.total}%
                       </p>
                     </div>
@@ -560,7 +560,7 @@ export default function CandidateDashboardPage() {
                         {
                           label: "Semantic (50%)",
                           val: job.hybrid_score.semantic,
-                          color: "bg-[#D90368]",
+                          color: "bg-[#1E3A8A]",
                         },
                         {
                           label: "Skill (30%)",

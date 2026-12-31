@@ -7,11 +7,8 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Code2,
-  Expand,
   FileText,
   Layers,
-  Minimize2,
-  RotateCcw,
   ShieldCheck,
   Sparkles,
   UploadCloud,
@@ -40,7 +37,6 @@ export function EvidencePrism3D({
   statuses: { s1: StepStatus; s2: StepStatus; s3: StepStatus; s4: StepStatus };
   completedCount: number;
 }) {
-  const [exploded, setExploded] = useState(false);
   const [focusedLayer, setFocusedLayer] = useState<number>(
     completedCount < 4 ? completedCount + 1 : 4
   );
@@ -107,7 +103,7 @@ export function EvidencePrism3D({
     if (glareRef.current) {
       glareRef.current.style.opacity = active ? "1" : "0.35";
       if (gx !== undefined && gy !== undefined) {
-        glareRef.current.style.background = `radial-gradient(360px circle at ${gx.toFixed(1)}% ${gy.toFixed(1)}%, rgba(244, 114, 182, 0.22), transparent 65%)`;
+        glareRef.current.style.background = `radial-gradient(360px circle at ${gx.toFixed(1)}% ${gy.toFixed(1)}%, rgba(96, 165, 250, 0.22), transparent 65%)`;
       }
     }
   };
@@ -157,14 +153,14 @@ export function EvidencePrism3D({
         style={{
           opacity: 0.35,
           background:
-            "radial-gradient(360px circle at 50% 30%, rgba(244, 114, 182, 0.22), transparent 65%)",
+            "radial-gradient(360px circle at 50% 30%, rgba(96, 165, 250, 0.22), transparent 65%)",
         }}
       />
 
       {/* Ambient spatial glow orbs */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-[#D90368]/30 blur-3xl"
+        className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full bg-[#1E3A8A]/30 blur-3xl"
       />
       <div
         aria-hidden="true"
@@ -180,7 +176,7 @@ export function EvidencePrism3D({
       {/* Top HUD */}
       <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#D90368] text-white shadow-sm">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1E3A8A] text-white shadow-sm">
             <Layers className="h-3.5 w-3.5" />
           </div>
           <div>
@@ -192,47 +188,16 @@ export function EvidencePrism3D({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setExploded((v) => !v)}
-            title={exploded ? "Compact 3D layers" : "Explode 3D layers"}
-            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-slate-100 transition hover:bg-white/20 cursor-pointer"
-          >
-            {exploded ? (
-              <>
-                <Minimize2 className="h-3 w-3" />
-                Compact
-              </>
-            ) : (
-              <>
-                <Expand className="h-3 w-3" />
-                Explode
-              </>
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              applyTilt(DEFAULT_TILT.rx, DEFAULT_TILT.ry, 50, 30, false);
-              setExploded(false);
-            }}
-            aria-label="Reset 3D view"
-            title="Reset 3D view"
-            className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-white/10 text-slate-200 transition hover:bg-white/20 cursor-pointer"
-          >
-            <RotateCcw className="h-3 w-3" />
-          </button>
-        </div>
+        <span className="tabular-nums-data inline-flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-300">
+          <ShieldCheck className="h-3 w-3" />
+          {completedCount}/4 Verified
+        </span>
       </div>
 
       {/* Interactive 3D Isometric Stacked Layers */}
       <div
         ref={stageRef}
-        className={cn(
-          "preserve-3d relative z-10 mt-5 transition-all duration-300 ease-out",
-          exploded ? "space-y-4 py-1" : "space-y-2.5"
-        )}
+        className="preserve-3d relative z-10 mt-5 space-y-2.5 transition-all duration-300 ease-out"
         style={{
           transform: `rotateX(${DEFAULT_TILT.rx}deg) rotateY(${DEFAULT_TILT.ry}deg)`,
         }}
@@ -242,11 +207,7 @@ export function EvidencePrism3D({
           const isCompleted = layer.status === "completed";
           const isActive = layer.status === "active";
           const isFocused = focusedLayer === layer.num;
-          const zLift = exploded
-            ? 14 + index * 14 + (isFocused ? 14 : 0)
-            : isFocused
-            ? 20
-            : 6 + index * 3;
+          const zLift = isFocused ? 20 : 6 + index * 3;
 
           return (
             <Link
@@ -260,7 +221,7 @@ export function EvidencePrism3D({
               className={cn(
                 "group flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 backdrop-blur-sm transition-all duration-200",
                 isFocused
-                  ? "border-[#F472B6]/80 bg-white/16 shadow-[0_12px_28px_-6px_rgba(217,3,104,0.42)]"
+                  ? "border-[#60A5FA]/80 bg-white/16 shadow-[0_12px_28px_-6px_rgba(30, 58, 138,0.42)]"
                   : isCompleted
                   ? "border-emerald-400/40 bg-emerald-500/12"
                   : isActive
@@ -275,7 +236,7 @@ export function EvidencePrism3D({
                     isCompleted
                       ? "bg-emerald-500 text-white"
                       : isActive
-                      ? "bg-[#D90368] text-white"
+                      ? "bg-[#1E3A8A] text-white"
                       : "bg-white/12 text-slate-100"
                   )}
                 >
@@ -309,7 +270,7 @@ export function EvidencePrism3D({
       {/* Live Focused Layer Inspector */}
       <div className="relative z-10 mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/12 bg-black/25 px-3.5 py-2.5 backdrop-blur-sm">
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#F472B6]">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-[#60A5FA]">
             Layer {activeLayer.num} Preview • {completedCount}/4 Verified
           </p>
           <p className="mt-0.5 truncate text-[11px] text-slate-200">
@@ -318,7 +279,7 @@ export function EvidencePrism3D({
         </div>
         <Link
           href={activeLayer.href}
-          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#D90368] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#BE0259]"
+          className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#1E3A8A] px-2.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-[#0F2A6B]"
         >
           Open
           <ArrowRight className="h-3 w-3" />
@@ -328,7 +289,7 @@ export function EvidencePrism3D({
       {/* Bottom Trust Strip */}
       <div className="relative z-10 mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[10px] text-slate-300">
         <span className="inline-flex items-center gap-1">
-          <Sparkles className="h-3 w-3 text-[#F472B6]" />
+          <Sparkles className="h-3 w-3 text-[#60A5FA]" />
           STAR Weight: 60% Personal Action
         </span>
         <span className="inline-flex items-center gap-1 font-mono text-emerald-300">

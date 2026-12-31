@@ -163,7 +163,7 @@ export default function AiOpsPage() {
             {busyAction === "probe_gemini" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Zap className="h-3.5 w-3.5 text-[#D90368]" />
+              <Zap className="h-3.5 w-3.5 text-[#1E3A8A]" />
             )}
             Ping Gemini
           </Button>
@@ -210,7 +210,7 @@ export default function AiOpsPage() {
               <Card className="p-5">
                 <div className="flex items-center justify-between text-xs font-semibold text-[#64748B]">
                   <span>Gemini Chain</span>
-                  <Cpu className="h-4 w-4 text-[#D90368]" />
+                  <Cpu className="h-4 w-4 text-[#1E3A8A]" />
                 </div>
                 <p className="mt-2 font-mono text-sm font-bold text-[#0F172A]">
                   {snapshot.gemini.lastUsedModel || snapshot.gemini.modelChain[0]}

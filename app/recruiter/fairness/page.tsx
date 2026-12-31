@@ -415,7 +415,7 @@ export default function FairnessAndScarcityPage() {
         <Card className="lg:col-span-7">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Flame className="h-5 w-5 text-[#D90368]" />
+              <Flame className="h-5 w-5 text-[#1E3A8A]" />
               <div>
                 <CardTitle className="flex flex-wrap items-center gap-2">
                   Market Skill Scarcity Radar
@@ -446,7 +446,7 @@ export default function FairnessAndScarcityPage() {
                   <Bar
                     dataKey="demand_index"
                     name="Employer Demand"
-                    fill="#D90368"
+                    fill="#1E3A8A"
                     radius={[6, 6, 0, 0]}
                   />
                   <Bar
@@ -464,7 +464,7 @@ export default function FairnessAndScarcityPage() {
         <Card className="lg:col-span-5">
           <CardHeader>
             <div className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-[#D90368]" />
+              <Sparkles className="h-5 w-5 text-[#1E3A8A]" />
               <div>
                 <CardTitle>Emerging Skill Discovery Queue</CardTitle>
                 <CardDescription>

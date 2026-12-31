@@ -330,6 +330,7 @@ export interface GradingRunResult {
   live_demo_url: string | null;
   grading_engine:
     | "gemini-3.5-flash-lite"
+    | "gemini-3.6-flash"
     | "gemini-3-flash-preview"
     | "gemini-2.5-flash"
     | "deterministic-repo-grader-v1";

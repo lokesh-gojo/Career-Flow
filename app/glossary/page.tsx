@@ -21,7 +21,7 @@ interface GlossaryEntry {
 
 const GLOSSARY_TERMS: GlossaryEntry[] = [
   { num: 1, type: "Technical", term: "AI-assisted grading", explanation: "An AI model scores the submission against the rubric, to help the recruiter.", status: "Live" },
-  { num: 2, type: "Technical", term: "Gemini", explanation: "Google's AI model family used for grading (gemini-3.5-flash-lite & gemini-3-flash-preview).", status: "Live" },
+  { num: 2, type: "Technical", term: "Gemini", explanation: "Google's AI model family used for grading (gemini-3.5-flash-lite & gemini-3.6-flash).", status: "Live" },
   { num: 3, type: "Technical", term: "Model fallback", explanation: "If one AI model fails, the system tries another, then uses fixed rules.", status: "Live" },
   { num: 4, type: "Technical", term: "Abstention", explanation: "The AI declining to score when evidence is insufficient, sending the case to a human.", status: "Live" },
   { num: 5, type: "Technical", term: "Human-in-the-loop", explanation: "A person reviews AI output and makes the final decision.", status: "Live" },
@@ -204,7 +204,7 @@ export default function GlossaryPage() {
           className={cn(
             "rounded-xl px-4 py-2 text-xs font-semibold transition-colors cursor-pointer",
             section === "hiring"
-              ? "bg-white text-[#D90368] shadow-xs"
+              ? "bg-white text-[#1E3A8A] shadow-xs"
               : "text-[#6B7280] hover:text-[#111827]"
           )}
         >

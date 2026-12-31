@@ -23,7 +23,7 @@ export function Progress({
     >
       <ProgressPrimitive.Indicator
         className={cn(
-          "h-full w-full flex-1 bg-[#D90368] transition-all duration-300",
+          "h-full w-full flex-1 bg-[#1E3A8A] transition-all duration-300",
           indicatorClassName
         )}
         style={{ transform: `translateX(-${100 - Math.min(100, Math.max(0, value))}%)` }}

@@ -207,7 +207,7 @@ export default function ApplyPage() {
                   id="apply-role-track"
                   value={roleTrack}
                   onChange={(e) => setRoleTrack(e.target.value)}
-                  className="flex h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] focus:border-[#D90368] focus:outline-none focus:ring-2 focus:ring-[#D90368]/15"
+                  className="flex h-10 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 text-sm text-[#111827] focus:border-[#1E3A8A] focus:outline-none focus:ring-2 focus:ring-[#1E3A8A]/15"
                 >
                   {ROLE_TRACKS.map((track) => (
                     <option key={track} value={track}>

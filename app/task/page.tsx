@@ -174,7 +174,7 @@ export default function TaskPage() {
                   className={cn(
                     "rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer",
                     task.track === t.track
-                      ? "bg-[#D90368] text-white"
+                      ? "bg-[#1E3A8A] text-white"
                       : "bg-[#F8FAFC] text-[#475569] hover:text-[#0F172A]"
                   )}
                 >
@@ -188,7 +188,7 @@ export default function TaskPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FCE7F3] text-[#D90368]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DBEAFE] text-[#1E3A8A]">
                   <Code2 className="h-5 w-5" />
                 </div>
                 <div>
@@ -265,7 +265,7 @@ export default function TaskPage() {
               {/* Starter Repo Box */}
               <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#E5E7EB] bg-gray-50 p-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3 overflow-hidden">
-                  <GitBranch className="h-5 w-5 shrink-0 text-[#D90368]" />
+                  <GitBranch className="h-5 w-5 shrink-0 text-[#1E3A8A]" />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-[#111827]">
                       Starter Repository
@@ -396,10 +396,10 @@ export default function TaskPage() {
                       href={item.uri}
                       target="_blank"
                       rel="noreferrer"
-                      className="group rounded-xl border border-[#E5E7EB] bg-white p-3 transition hover:border-[#D90368]/40 hover:bg-[#FCE7F3]/15"
+                      className="group rounded-xl border border-[#E5E7EB] bg-white p-3 transition hover:border-[#1E3A8A]/40 hover:bg-[#DBEAFE]/15"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-[#111827] group-hover:text-[#D90368]">
+                        <span className="truncate text-xs font-semibold text-[#111827] group-hover:text-[#1E3A8A]">
                           {item.title}
                         </span>
                         <ExternalLink className="h-3 w-3 shrink-0 text-[#6B7280]" />

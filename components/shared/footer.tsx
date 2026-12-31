@@ -8,7 +8,7 @@ export function Footer() {
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#D90368] text-white">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A8A] text-white">
                 <Sparkles className="h-4 w-4" />
               </div>
               <span className="text-lg font-bold text-white">
@@ -27,7 +27,7 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/apply"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#D90368] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#b80257]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#b80257]"
             >
               Start Application
               <ArrowRight className="h-4 w-4" />

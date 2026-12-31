@@ -83,7 +83,7 @@ export function QrCertificateModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#D90368]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#1E3A8A]">
           <Award className="h-4 w-4" />
           Verifiable Proof-of-Work Credential
         </div>
