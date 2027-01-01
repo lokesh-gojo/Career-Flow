@@ -8,6 +8,7 @@ import {
 import { verifyGitHubRepository } from "@/lib/server/github";
 import { checkCrossSubmissionSimilarity } from "@/lib/server/plagiarism";
 import { gradeTaskAndRepo } from "@/lib/server/repo-grader";
+import { scanCandidateSubmissionForMalware } from "@/lib/server/security-scan";
 import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
 import {
   getCandidateById,
@@ -156,6 +157,29 @@ export async function POST(request: Request) {
     candidate.risk_signals.code_similarity_pct = simResult.similarity_pct;
     candidate.risk_signals.pgvector_nearest_repo = simResult.nearest_repo;
 
+    // Static + AI malware, secret-leak & unsafe-code security scan
+    const securityReport = await scanCandidateSubmissionForMalware({
+      files: gradingRun.repo_signals.inspected_files.map((fp) => ({
+        path: fp,
+        content: "",
+      })),
+      transcript: [
+        body.video_telemetry?.walkthrough_transcript || "",
+        current.applicant_profile.motivation || "",
+        ...gradingRun.prompt_injection_notes,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      githubUrl,
+      liveDemoUrl: liveDemoUrl || undefined,
+    });
+
+    if (securityReport.risk_level === "blocked") {
+      candidate.band = "human_review";
+      candidate.abstention_flag = true;
+      candidate.abstention_reason = securityReport.summary;
+    }
+
     upsertCandidate(candidate);
     savePortalProgress(session.id, next);
     saveGradingRun(gradingRun);
@@ -223,6 +247,7 @@ export async function POST(request: Request) {
         candidate,
         github_verification: ghCheck,
         grading_run: gradingRun,
+        security_report: securityReport,
         checks,
       }),
       session.setCookie

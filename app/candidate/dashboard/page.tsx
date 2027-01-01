@@ -361,14 +361,6 @@ export default function CandidateDashboardPage() {
                       <p className="text-xs font-medium text-[#1E3A8A]">
                         Projected Impact: {item.expected_band_gain}
                       </p>
-                      <Link
-                        href="/lms"
-                        onClick={(e) => e.stopPropagation()}
-                        className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-semibold text-[#1E3A8A] hover:underline"
-                      >
-                        Practice this skill in Acadex LMS
-                        <ArrowUpRight className="h-3 w-3" />
-                      </Link>
                     </div>
                   </label>
                 ))}

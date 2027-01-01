@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CandidateMiniStepper } from "@/components/candidate/process-stepper";
+import { useIntegrityGuard } from "@/components/candidate/use-integrity-guard";
 import { usePortal } from "@/components/shared/portal-provider";
 import { fetchAdaptiveQuestions } from "@/lib/api";
 import {
@@ -49,6 +50,7 @@ export default function InterviewPage() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [textDraft, setTextDraft] = useState("");
   const [answers, setAnswers] = useState(progress.interview_answers);
+  const integrity = useIntegrityGuard(hydrated);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -407,12 +409,23 @@ export default function InterviewPage() {
                     <Textarea
                       value={textDraft}
                       onChange={(e) => setTextDraft(e.target.value)}
+                      onPaste={integrity.handlePaste}
                       className="min-h-[170px]"
                       placeholder="Write your clear technical explanation (e.g., exact SQL constraint, transaction block, or index details)..."
                     />
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-[#6B7280]">
-                        Accessible text mode — treated identically to video/audio responses.
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
+                          integrity.riskLevel === "review"
+                            ? "border-amber-200 bg-amber-50 text-amber-800"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        )}
+                      >
+                        <ShieldCheck className="h-3 w-3" />
+                        {integrity.riskLevel === "review"
+                          ? `Review signal: ${integrity.pasteCount} paste / ${integrity.tabSwitchCount} tab switch (logged for human review only)`
+                          : "Integrity clean • Zero biometrics • Originality monitored"}
                       </span>
                       <Button type="button" onClick={saveTextAnswer}>
                         Save Text Answer

@@ -80,7 +80,7 @@ export default function HomePage() {
       title: "Complete Task",
       href: "/task",
       description:
-        "Review the practical coding/LMS task, starter repo, and transparent fair rubric.",
+        "Review the practical coding task, starter repo, and transparent fair rubric.",
       detail: "4–6 hr practical build • Fair rubric",
       status: s2,
       icon: Code2,
@@ -319,13 +319,14 @@ export default function HomePage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
-              href: "/lms",
-              title: "Acadex LMS & Sandbox",
-              subtitle: "Courses, quizzes & live Web Worker JS runner",
+              href: "https://lokesh-gojo.github.io/adcadex-lms/",
+              title: "Acadex LMS",
+              subtitle: "External learning portal, courses & practice modules",
               icon: GraduationCap,
               glow: "magenta" as const,
               accent: "bg-[#DBEAFE] text-[#1E3A8A]",
-              tag: "Live",
+              tag: "External",
+              external: true,
             },
             {
               href: "/recruiter/dashboard",
@@ -335,6 +336,7 @@ export default function HomePage() {
               glow: "indigo" as const,
               accent: "bg-blue-50 text-[#1E3A8A]",
               tag: "Protected",
+              external: false,
             },
             {
               href: "/glossary",
@@ -344,35 +346,51 @@ export default function HomePage() {
               glow: "emerald" as const,
               accent: "bg-emerald-50 text-[#059669]",
               tag: "Reference",
+              external: false,
             },
           ].map((item) => {
             const Icon = item.icon;
+            const inner = (
+              <>
+                <div className="flex items-start gap-3">
+                  <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", item.accent)}>
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-semibold text-[#0F172A]">
+                        {item.title}
+                      </h3>
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
+                        {item.tag}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
+                      {item.subtitle}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-1 group-hover:text-[#0F172A]" />
+              </>
+            );
+            const cardCls =
+              "group flex h-full items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#CBD5E1]";
             return (
               <TiltCard3D key={item.href} glowColor={item.glow} maxTilt={4} liftPx={3}>
-                <Link
-                  href={item.href}
-                  className="group flex h-full items-start justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#CBD5E1]"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl", item.accent)}>
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-[#0F172A]">
-                          {item.title}
-                        </h3>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-[#475569]">
-                          {item.tag}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-                        {item.subtitle}
-                      </p>
-                    </div>
-                  </div>
-                  <ArrowRight className="mt-1 h-4 w-4 shrink-0 text-[#94A3B8] transition-transform group-hover:translate-x-1 group-hover:text-[#0F172A]" />
-                </Link>
+                {item.external ? (
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cardCls}
+                  >
+                    {inner}
+                  </a>
+                ) : (
+                  <Link href={item.href} className={cardCls}>
+                    {inner}
+                  </Link>
+                )}
               </TiltCard3D>
             );
           })}

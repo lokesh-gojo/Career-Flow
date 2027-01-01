@@ -6,7 +6,6 @@ import {
 } from "@/lib/server/gemini";
 import { HttpError, handle, jsonOk } from "@/lib/server/http";
 import { syncLiveJobsFromPublicApis } from "@/lib/server/live-jobs";
-import { listLmsCoursesForSession } from "@/lib/server/lms-repositories";
 import {
   listAuditLogs,
   listCandidates,
@@ -33,7 +32,6 @@ export interface AiOpsRecommendation {
 function buildSnapshot() {
   const candidates = listCandidates();
   const matches = listJobMatches();
-  const courses = listLmsCoursesForSession("ops-snapshot");
   const fairness = listFairnessSnapshot(false);
   const audits = listAuditLogs(10);
 
@@ -63,9 +61,6 @@ function buildSnapshot() {
       total: matches.length,
       direct_fit: matches.filter((m) => m.match_type === "Direct Fit").length,
       adjacent: matches.filter((m) => m.match_type === "Adjacent Opportunity").length,
-    },
-    lms: {
-      courses: courses.length,
     },
     supabase: {
       configured: isSupabaseConfigured(),
@@ -207,7 +202,7 @@ export async function POST(request: Request) {
           "HONESTY RULE: Base every statement strictly on the numbers provided. Never invent metrics.",
           "SAFETY RULE: Keep final hiring decisions strictly human-in-the-loop (no automated rejections).",
           `Live snapshot:\n${JSON.stringify(snapshot)}`,
-          'Return JSON: { "summary": string, "recommendations": [{ "priority": "high"|"medium"|"low", "area": "Pipeline"|"Fairness"|"Job Discovery"|"AI Model"|"Compliance", "title": string, "action": string, "href": "/recruiter/dashboard"|"/recruiter/fairness"|"/recruiter/rubric-builder"|"/recruiter/ai-ops"|"/lms" }] }',
+          'Return JSON: { "summary": string, "recommendations": [{ "priority": "high"|"medium"|"low", "area": "Pipeline"|"Fairness"|"Job Discovery"|"AI Model"|"Compliance", "title": string, "action": string, "href": "/recruiter/dashboard"|"/recruiter/fairness"|"/recruiter/rubric-builder"|"/recruiter/ai-ops" }] }',
         ].join("\n\n"),
         { temperature: 0.15, timeoutMs: 12000 }
       );
@@ -217,7 +212,6 @@ export async function POST(request: Request) {
         "/recruiter/fairness",
         "/recruiter/rubric-builder",
         "/recruiter/ai-ops",
-        "/lms",
       ]);
 
       const recommendations =

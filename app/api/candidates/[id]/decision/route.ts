@@ -1,5 +1,6 @@
 import { requireRecruiter } from "@/lib/server/auth";
 import { getDb } from "@/lib/server/db";
+import { sendHrInterviewEmail } from "@/lib/server/email";
 import { HttpError, handle, jsonOk, readJson } from "@/lib/server/http";
 import { isBlindRequest, redactCandidate } from "@/lib/server/redact";
 import { getCandidateById, recordAuditLog } from "@/lib/server/repositories";
@@ -51,6 +52,7 @@ export async function PATCH(
       .run(body.decision, note || null, STAGE_MAP[body.decision], id);
 
     const updated = getCandidateById(id);
+    let emailNotification = null;
     if (updated) {
       await syncCandidateToSupabase(updated);
       const entry = recordAuditLog({
@@ -62,10 +64,26 @@ export async function PATCH(
         rationale: `[Reviewer: ${actor}]${note ? ` ${note}` : ""}`,
       });
       await syncAuditLogToSupabase(entry);
+
+      if (body.decision === "shortlisted") {
+        emailNotification = await sendHrInterviewEmail(updated);
+        const mailAudit = recordAuditLog({
+          actor_role: "system",
+          action: emailNotification.sent
+            ? "HR_INTERVIEW_EMAIL_SENT"
+            : "HR_INTERVIEW_EMAIL_DRY_RUN",
+          target_id: id,
+          previous_value: null,
+          new_value: emailNotification.mode,
+          rationale: emailNotification.reason || emailNotification.subject,
+        });
+        await syncAuditLogToSupabase(mailAudit);
+      }
     }
     return jsonOk({
       ok: true,
       updated_at: new Date().toISOString(),
+      email_notification: emailNotification,
       candidate: updated && isBlindRequest(request) ? redactCandidate(updated) : updated,
     });
   });

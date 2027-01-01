@@ -121,6 +121,24 @@ html {
   }
 }
 
+@keyframes orbitSpinReverse {
+  from {
+    transform: rotateX(68deg) rotateY(14deg) rotateZ(360deg);
+  }
+  to {
+    transform: rotateX(68deg) rotateY(14deg) rotateZ(0deg);
+  }
+}
+
+.holo-floor {
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.16) 1px, transparent 1px);
+  background-size: 28px 28px;
+  transform: perspective(500px) rotateX(64deg) scale(1.6);
+  transform-origin: center bottom;
+}
+
 @keyframes stageReveal {
   from {
     opacity: 0;
@@ -140,6 +158,10 @@ html {
   animation: orbitSpin 22s linear infinite;
 }
 
+.animate-orbit-reverse {
+  animation: orbitSpinReverse 16s linear infinite;
+}
+
 .animate-stage-reveal {
   animation: stageReveal 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
@@ -150,6 +172,7 @@ html {
   }
   .animate-float-slow,
   .animate-orbit-slow,
+  .animate-orbit-reverse,
   .animate-stage-reveal {
     animation: none;
   }

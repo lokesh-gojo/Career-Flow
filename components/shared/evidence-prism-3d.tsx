@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Code2,
   FileText,
-  Layers,
   ShieldCheck,
   Sparkles,
   UploadCloud,
@@ -167,23 +166,38 @@ export function EvidencePrism3D({
         className="pointer-events-none absolute -bottom-16 -left-10 h-48 w-48 rounded-full bg-emerald-400/20 blur-3xl"
       />
 
-      {/* 3D Orbital Halo */}
+      {/* 3D Perspective Holographic Floor Grid */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 -ml-36 -mt-36 h-72 w-72 rounded-full border border-dashed border-white/12 animate-orbit-slow"
+        className="holo-floor pointer-events-none absolute -bottom-24 left-0 right-0 h-56 opacity-45 [mask-image:linear-gradient(to_top,black,transparent)]"
+      />
+
+      {/* Dual Counter-Rotating 3D Orbital Halos */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 -ml-40 -mt-40 h-80 w-80 rounded-full border border-dashed border-[#60A5FA]/25 animate-orbit-slow"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 -ml-28 -mt-28 h-56 w-56 rounded-full border border-blue-300/20 animate-orbit-reverse"
       />
 
       {/* Top HUD */}
       <div className="relative z-10 flex items-center justify-between gap-2 border-b border-white/10 pb-3.5">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1E3A8A] text-white shadow-sm">
-            <Layers className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl bg-white shadow-[0_6px_16px_-4px_rgba(96,165,250,0.45)]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.jpg"
+              alt="CareerFlow AI"
+              className="h-full w-full object-cover scale-125"
+            />
           </div>
           <div>
-            <p className="text-xs font-semibold tracking-tight text-white">
+            <p className="text-xs font-bold tracking-tight text-white">
               3D Proof-of-Work Stack
             </p>
-            <p className="text-[10px] text-slate-300">
+            <p className="text-[10px] text-blue-200/80">
               Move cursor to tilt • Click any layer
             </p>
           </div>
@@ -207,7 +221,7 @@ export function EvidencePrism3D({
           const isCompleted = layer.status === "completed";
           const isActive = layer.status === "active";
           const isFocused = focusedLayer === layer.num;
-          const zLift = isFocused ? 20 : 6 + index * 3;
+          const zLift = isFocused ? 26 : 6 + index * 4;
 
           return (
             <Link

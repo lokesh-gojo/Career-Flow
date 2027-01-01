@@ -10,7 +10,6 @@ import {
   Menu,
   Search,
   ShieldCheck,
-  Sparkles,
   X,
 } from "lucide-react";
 import { CommandPalette } from "./command-palette";
@@ -18,17 +17,32 @@ import { usePortal } from "./portal-provider";
 import { recruiterLogout } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const CANDIDATE_LINKS = [
+const CANDIDATE_LINKS: Array<{
+  href: string;
+  label: string;
+  title: string;
+  external?: boolean;
+}> = [
   { href: "/", label: "Process", title: "Application Process" },
   { href: "/apply", label: "1. Apply", title: "Step 1: Apply" },
   { href: "/task", label: "2. Task", title: "Step 2: Complete Task" },
   { href: "/submit", label: "3. Submit", title: "Step 3: Submit Work" },
   { href: "/interview", label: "4. Interview", title: "Step 4: Adaptive Interview" },
-  { href: "/lms", label: "LMS", title: "Acadex LMS & Sandbox" },
+  {
+    href: "https://lokesh-gojo.github.io/adcadex-lms/",
+    label: "LMS",
+    title: "Open Acadex LMS (external)",
+    external: true,
+  },
   { href: "/candidate/dashboard", label: "Hub", title: "CareerFlow Growth Hub" },
 ];
 
-const RECRUITER_LINKS = [
+const RECRUITER_LINKS: Array<{
+  href: string;
+  label: string;
+  title: string;
+  external?: boolean;
+}> = [
   { href: "/recruiter/dashboard", label: "Shortlist", title: "Shortlist & Bands" },
   { href: "/recruiter/rubric-builder", label: "Rubric Builder", title: "Fair Rubric Builder" },
   { href: "/recruiter/fairness", label: "Fairness", title: "Fairness & Scarcity" },
@@ -58,8 +72,13 @@ export function Navbar() {
           href={role === "recruiter" ? "/recruiter/dashboard" : "/"}
           className="flex shrink-0 items-center gap-2.5 whitespace-nowrap"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E3A8A] text-white shadow-sm">
-            <Sparkles className="h-4 w-4" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#DCE5F2] bg-white shadow-sm">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.jpg"
+              alt="CareerFlow AI Logo"
+              className="h-full w-full object-cover scale-125"
+            />
           </div>
           <div className="leading-tight">
             <div className="flex items-center gap-1.5">
@@ -71,7 +90,7 @@ export function Navbar() {
               </span>
             </div>
             <p className="hidden whitespace-nowrap text-[11px] text-[#6B7280] xl:block">
-              Hiring &amp; LMS
+              Skills-First Hiring
             </p>
           </div>
         </Link>
@@ -80,23 +99,31 @@ export function Navbar() {
         <nav className="hidden items-center gap-0.5 lg:flex">
           {navLinks.map((link) => {
             const active =
-              link.href === "/"
+              !link.external &&
+              (link.href === "/"
                 ? pathname === "/"
-                : pathname?.startsWith(link.href);
-            return (
-              <Link
+                : pathname?.startsWith(link.href));
+            const cls = cn(
+              "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
+              active
+                ? role === "recruiter"
+                  ? "bg-blue-50 text-[#1E3A8A]"
+                  : "bg-[#DBEAFE] text-[#1E3A8A]"
+                : "text-[#6B7280] hover:bg-gray-100 hover:text-[#111827]"
+            );
+            return link.external ? (
+              <a
                 key={link.href}
                 href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
                 title={link.title}
-                className={cn(
-                  "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm",
-                  active
-                    ? role === "recruiter"
-                      ? "bg-blue-50 text-[#1E3A8A]"
-                      : "bg-[#DBEAFE] text-[#1E3A8A]"
-                    : "text-[#6B7280] hover:bg-gray-100 hover:text-[#111827]"
-                )}
+                className={cls}
               >
+                {link.label}
+              </a>
+            ) : (
+              <Link key={link.href} href={link.href} title={link.title} className={cls}>
                 {link.label}
               </Link>
             );
@@ -139,7 +166,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setRole("recruiter", true)}
-              title="Recruiter / LMS workspace"
+              title="Recruiter workspace"
               className={cn(
                 "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer",
                 role === "recruiter"
@@ -219,28 +246,41 @@ export function Navbar() {
                   : "text-[#6B7280]"
               )}
             >
-              Recruiter / LMS
+              Recruiter
             </button>
           </div>
           <div className="flex flex-col gap-1">
             {navLinks.map((link) => {
               const active =
-                link.href === "/"
+                !link.external &&
+                (link.href === "/"
                   ? pathname === "/"
-                  : pathname?.startsWith(link.href);
-              return (
+                  : pathname?.startsWith(link.href));
+              const cls = cn(
+                "rounded-lg px-3 py-2 text-sm font-medium",
+                active
+                  ? role === "recruiter"
+                    ? "bg-blue-50 text-[#1E3A8A]"
+                    : "bg-[#DBEAFE] text-[#1E3A8A]"
+                  : "text-[#6B7280]"
+              );
+              return link.external ? (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className={cls}
+                >
+                  {link.label}
+                </a>
+              ) : (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "rounded-lg px-3 py-2 text-sm font-medium",
-                    active
-                      ? role === "recruiter"
-                        ? "bg-blue-50 text-[#1E3A8A]"
-                        : "bg-[#DBEAFE] text-[#1E3A8A]"
-                      : "text-[#6B7280]"
-                  )}
+                  className={cls}
                 >
                   {link.label}
                 </Link>

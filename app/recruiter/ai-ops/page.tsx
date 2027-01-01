@@ -31,7 +31,6 @@ interface OpsSnapshot {
   };
   fairness: { cohorts_checked: number; violations_below_80: number; status: string };
   jobs: { total: number; direct_fit: number; adjacent: number };
-  lms: { courses: number };
   supabase: {
     configured: boolean;
     sync: { lastSyncAt: string | null; lastError: string | null; failedCount: number };
@@ -265,7 +264,7 @@ export default function AiOpsPage() {
                   {snapshot.jobs.total}
                 </p>
                 <p className="mt-1 text-[11px] text-[#64748B]">
-                  {snapshot.lms.courses} LMS courses • {snapshot.supabase.sync.failedCount} sync errors
+                  {snapshot.jobs.direct_fit} direct • {snapshot.supabase.sync.failedCount} sync errors
                 </p>
               </Card>
             </TiltCard3D>

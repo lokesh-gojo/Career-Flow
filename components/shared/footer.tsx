@@ -1,15 +1,20 @@
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="mt-16 bg-[#0F1115] text-gray-300">
+    <footer className="mt-16 bg-[#0B1F44] text-blue-100">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-8 md:flex-row md:items-center">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1E3A8A] text-white">
-                <Sparkles className="h-4 w-4" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo.jpg"
+                  alt="CareerFlow AI Logo"
+                  className="h-full w-full object-cover scale-125"
+                />
               </div>
               <span className="text-lg font-bold text-white">
                 CareerFlow AI
@@ -27,7 +32,7 @@ export function Footer() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/apply"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#1E3A8A] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#b80257]"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1D4ED8]"
             >
               Start Application
               <ArrowRight className="h-4 w-4" />
@@ -43,17 +48,22 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col justify-between gap-4 border-t border-white/10 pt-6 text-xs text-gray-500 sm:flex-row">
           <p>
-            © 2026 CareerFlow AI Proof-of-Work &amp; LMS Evaluation Platform.
+            © 2026 CareerFlow AI Proof-of-Work Evaluation Platform.
           </p>
           <div className="flex flex-wrap gap-5">
             <Link href="/task" className="hover:text-gray-300">
               Fair Rubric
             </Link>
-            <Link href="/lms" className="hover:text-gray-300">
+            <a
+              href="https://lokesh-gojo.github.io/adcadex-lms/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white"
+            >
               Acadex LMS
-            </Link>
-            <Link href="/glossary" className="hover:text-gray-300">
-              Glossary (49 Terms)
+            </a>
+            <Link href="/glossary" className="hover:text-white">
+              Glossary (100 Terms)
             </Link>
             <Link href="/candidate/dashboard" className="hover:text-gray-300">
               Growth &amp; Job Matches

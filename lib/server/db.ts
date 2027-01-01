@@ -173,60 +173,6 @@ function initSchema(db: DatabaseSync): void {
       missing_evidence_json TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
-
-    CREATE TABLE IF NOT EXISTS lms_courses (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      instructor TEXT NOT NULL,
-      category TEXT NOT NULL,
-      track TEXT NOT NULL,
-      duration TEXT NOT NULL,
-      rating REAL NOT NULL DEFAULT 4.8,
-      description TEXT NOT NULL,
-      modules_json TEXT NOT NULL,
-      skills_json TEXT NOT NULL,
-      external_url TEXT
-    );
-
-    CREATE TABLE IF NOT EXISTS lms_enrollments (
-      session_id TEXT NOT NULL,
-      course_id TEXT NOT NULL,
-      progress INTEGER NOT NULL DEFAULT 0,
-      completed_modules_json TEXT NOT NULL DEFAULT '[]',
-      status TEXT NOT NULL DEFAULT 'active',
-      updated_at TEXT NOT NULL,
-      PRIMARY KEY (session_id, course_id)
-    );
-
-    CREATE TABLE IF NOT EXISTS lms_quizzes (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      course_id TEXT NOT NULL,
-      category TEXT NOT NULL,
-      duration_mins INTEGER NOT NULL DEFAULT 10,
-      passing_score INTEGER NOT NULL DEFAULT 70,
-      questions_json TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS lms_quiz_attempts (
-      id TEXT PRIMARY KEY,
-      session_id TEXT NOT NULL,
-      quiz_id TEXT NOT NULL,
-      score_pct INTEGER NOT NULL,
-      correct_count INTEGER NOT NULL,
-      total_count INTEGER NOT NULL,
-      passed INTEGER NOT NULL,
-      xp_earned INTEGER NOT NULL,
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS lms_profiles (
-      session_id TEXT PRIMARY KEY,
-      xp INTEGER NOT NULL DEFAULT 0,
-      level INTEGER NOT NULL DEFAULT 1,
-      streak_days INTEGER NOT NULL DEFAULT 1,
-      updated_at TEXT NOT NULL
-    );
   `);
 }
 

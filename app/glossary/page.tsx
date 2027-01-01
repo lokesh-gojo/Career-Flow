@@ -50,7 +50,7 @@ const GLOSSARY_TERMS: GlossaryEntry[] = [
   { num: 28, type: "Techno-functional", term: "SQLite / Supabase", explanation: "A simple local database and an online database service used by the platform.", status: "Live" },
   { num: 29, type: "Techno-functional", term: "Database synchronisation", explanation: "Keeping local SQLite and online Supabase matching with live sync diagnostics on /api/health.", status: "Live" },
   { num: 30, type: "Techno-functional", term: "Named reviewer login", explanation: "Recruiters enter a reviewer name/email on sign-in so audit trail decisions trace to a person.", status: "Live" },
-  { num: 31, type: "Techno-functional", term: "Code execution sandbox", explanation: "Browser Web Worker JS sandbox is live in /lms; isolated server-side container execution (E2B/Firecracker) is on the roadmap.", status: "Browser Only" },
+  { num: 31, type: "Techno-functional", term: "Code execution sandbox", explanation: "Isolated server-side container execution (E2B/Firecracker) is planned on the roadmap.", status: "Roadmap" },
   { num: 32, type: "Techno-functional", term: "Interview by video, audio or text", explanation: "Candidates answer three follow-up questions in the format they choose.", status: "Live" },
   { num: 33, type: "Techno-functional", term: "EU AI Act, Article 50", explanation: "An EU rule requiring people to be told when they deal with AI systems.", status: "Live" },
   { num: 34, type: "Techno-functional", term: "DPDP Act 2023", explanation: "India's Digital Personal Data Protection Act, which governs how personal data is collected and used.", status: "Live" },
@@ -62,7 +62,7 @@ const GLOSSARY_TERMS: GlossaryEntry[] = [
   { num: 40, type: "Business", term: "Recruiter / hiring team", explanation: "The people who screen applicants and decide whom to hire." },
   { num: 41, type: "Business", term: "Disconnected hiring stages", explanation: "Applications, tasks, submissions and interviews spread across separate tools." },
   { num: 42, type: "Business", term: "Candidate feedback", explanation: "Telling candidates which skills to improve and why.", status: "Live" },
-  { num: 43, type: "Business", term: "Skill-gap feedback", explanation: "Specific notes on missing skills, linked directly to Acadex LMS learning (/lms).", status: "Live" },
+  { num: 43, type: "Business", term: "Skill-gap feedback", explanation: "Specific counterfactual notes on missing skills and proof needed to move up a band.", status: "Live" },
   { num: 44, type: "Business", term: "Job matching", explanation: "Suggesting live job openings that fit the candidate's shown skills.", status: "Live" },
   { num: 45, type: "Business", term: "Consent to AI evaluation", explanation: "Candidates agree before AI is used to assess their work.", status: "Live" },
   { num: 46, type: "Business", term: "Data export and deletion", explanation: "Candidates can download or erase their personal data.", status: "Live" },
@@ -171,8 +171,8 @@ export default function GlossaryPage() {
           </p>
         </div>
         <Button asChild size="sm">
-          <Link href={section === "discovery" ? "/candidate/dashboard" : "/lms"}>
-            {section === "discovery" ? "Open Job Discovery Hub" : "Open Acadex LMS"}
+          <Link href="/candidate/dashboard">
+            Open Job Discovery Hub
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Button>
